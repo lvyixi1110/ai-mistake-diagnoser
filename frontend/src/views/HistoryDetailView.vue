@@ -4,7 +4,7 @@
  *
  * 不复用 store 里的结果——从列表点进来时，store 里可能是另一道题。
  */
-import { onMounted, ref, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
 import DiagnosisReport from '../components/DiagnosisReport.vue'
 import { ApiError, deleteHistory, getHistory } from '../api/client'
@@ -18,6 +18,14 @@ const loading = ref(true)
 const missing = ref(false)
 const error = ref(null)
 const removing = ref(false)
+
+// 从列表进来时带着 ?page=N，返回和删除后都要回到那一页
+const backTarget = computed(() => {
+  const n = Number(route.query.page)
+  return Number.isInteger(n) && n > 1
+    ? { path: '/history', query: { page: String(n) } }
+    : { path: '/history' }
+})
 
 async function load(id) {
   loading.value = true
@@ -45,7 +53,7 @@ async function remove() {
   removing.value = true
   try {
     await deleteHistory(result.value.diagnosis_id)
-    router.push('/history')
+    router.push(backTarget.value)
   } catch (e) {
     error.value =
       e instanceof ApiError ? e : new ApiError('UNKNOWN', '删除失败，请稍后重试。', true)
@@ -65,7 +73,7 @@ watch(
 <template>
   <section>
     <div class="actions" style="margin-bottom: 14px">
-      <RouterLink to="/history" class="btn btn-ghost btn-sm" style="text-decoration: none">
+      <RouterLink :to="backTarget" class="btn btn-ghost btn-sm" style="text-decoration: none">
         ← 返回错题本
       </RouterLink>
       <span v-if="result" class="mono">{{ formatTime(result.meta && result.meta.created_at) }}</span>
@@ -79,7 +87,7 @@ watch(
     <div v-else-if="missing" class="card state">
       <h3>这条记录不存在</h3>
       <p>可能已被删除，或链接复制时丢了字符。</p>
-      <RouterLink to="/history" class="btn btn-primary" style="text-decoration: none">
+      <RouterLink :to="backTarget" class="btn btn-primary" style="text-decoration: none">
         回到错题本
       </RouterLink>
     </div>
@@ -99,7 +107,7 @@ watch(
       <DiagnosisReport :result="result" />
 
       <div class="actions" style="margin-top: 20px">
-        <RouterLink to="/history" class="btn btn-ghost" style="text-decoration: none">
+        <RouterLink :to="backTarget" class="btn btn-ghost" style="text-decoration: none">
           返回列表
         </RouterLink>
         <button class="btn btn-ghost" type="button" :disabled="removing" @click="remove">
