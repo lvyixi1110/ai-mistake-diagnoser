@@ -269,7 +269,7 @@ cd ai-mistake-diagnoser
 | --- | --- |
 | 日常沟通 | 待补充（即时通讯群 / 群名） |
 | 例会 | 待补充（频率、时间、形式） |
-| 任务跟踪 | 使用本仓库 Issues 与 Projects 看板 |
+| 任务跟踪 | 本仓库 Issues，已按 M0–M5 建好里程碑；新任务请套用 Issue 模板 |
 | 文档存放 | 仓库 `docs/` 目录；讨论结论回写到 Issue 或文档，避免只在聊天里留存 |
 | 紧急问题 / 对外联系 | 李奕欣（[@lvyixi1110](https://github.com/lvyixi1110)）· [2147856575@qq.com](mailto:2147856575@qq.com) |
 
@@ -289,19 +289,19 @@ cd ai-mistake-diagnoser
 
 ## 16. 待补充事项
 
-以下内容立项书未明确，需在项目推进中补齐：
+以下内容立项书未明确，需在项目推进中补齐。**已全部转为 Issue 跟踪**，逐项闭环后从本表移除。
 
-| # | 待补充项 | 影响范围 | 责任方 |
-| --- | --- | --- | --- |
-| 1 | 技术栈选型（后端框架、前端框架、数据库/存储方案） | 目录结构、本地运行方式 | 待认领 |
-| 2 | 时间表与里程碑日期（M0–M5） | 开发计划 | 待认领 |
-| 3 | 四项评测指标的目标阈值 | 验收标准 | 待认领 |
-| 4 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | 待认领 |
-| 5 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | 待认领 |
-| 6 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | 待认领 |
-| 7 | 例会时间与日常沟通群（联系人已确定：李奕欣 2147856575@qq.com） | 沟通安排 | 待认领 |
-| 8 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | 待认领 |
-| 9 | 是否启用 CI 与分支保护必过检查（Reviewed / 测试通过） | 协作方式 | 待认领 |
+| # | 待补充项 | 影响范围 | 责任方 | Issue |
+| --- | --- | --- | --- | --- |
+| 1 | 技术栈选型（后端框架、前端框架、数据库/存储方案） | 目录结构、本地运行方式 | 全员 | [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1) |
+| 2 | 时间表与里程碑日期（M0–M5） | 开发计划 | @lvyixi1110 | [#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19) |
+| 3 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
+| 4 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
+| 5 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
+| 6 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
+| 7 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
+| 8 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
+| 9 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
 
 ---
 
