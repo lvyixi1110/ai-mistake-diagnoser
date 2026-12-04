@@ -3,6 +3,11 @@ name: CI
 # 只跑「能挡住回归」的两件事：后端契约测试、前端能否构建。
 # 不跑 lint：现阶段代码量小、三个人写，先保证能跑通；加 ruff 会在第一天刷一片红。
 
+# 公开仓库：默认 token 权限给到 contents: write，这里收到只读——
+# 这两个 job 只读代码、不写任何东西，没必要留着写权限。
+permissions:
+  contents: read
+
 on:
   pull_request:
     branches: [main, dev]
@@ -17,6 +22,8 @@ jobs:
   backend:
     name: backend / py${{ matrix.python }}
     runs-on: ubuntu-latest
+    # 防跑飞：正常几十秒，10 分钟足够
+    timeout-minutes: 10
     strategy:
       fail-fast: false
       matrix:
@@ -44,6 +51,8 @@ jobs:
   frontend:
     name: frontend / build
     runs-on: ubuntu-latest
+    # npm ci 卡在网络上时别把整条流水线拖到 6 小时
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
 

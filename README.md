@@ -286,12 +286,14 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 
 ### 持续集成
 
-`.github/workflows/ci.yml` 在每次向 `main` / `dev` 提 PR 时跑两个 job：
+`.github/workflows/ci.yml` 在每次向 `main` / `dev` 提 PR 时跑两个 job、**共三个检查项**（后端矩阵 2 + 前端 1）：
 
-| job | 内容 | 失败含义 |
-| --- | --- | --- |
-| `backend / py3.11`、`py3.12` | 装 `requirements.txt` + `requirements-dev.txt`（不装 pyodbc），跑 `pytest` | 契约被改动或接口坏了 |
-| `frontend / build` | `npm ci` + `npm run build` | 某个 `.vue` 编译不过，或依赖没锁住 |
+| job | 检查项名称 | 内容 | 失败含义 |
+| --- | --- | --- | --- |
+| `backend` | `backend / py3.11`、`backend / py3.12` | 装 `requirements.txt` + `requirements-dev.txt`（不装 pyodbc），跑 `pytest` | 契约被改动或接口坏了 |
+| `frontend` | `frontend / build` | `npm ci` + `npm run build` | 某个 `.vue` 编译不过，或依赖没锁住 |
+
+> 分支保护里要勾的正是这三个名字（它们由矩阵展开而来，不是 job 名 `backend`）。
 
 CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信号可信，加 ruff 会在第一天刷一片红、反而没人看。等 M3 联调完再补。
 
