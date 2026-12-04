@@ -1,0 +1,146 @@
+<script setup>
+import { computed, reactive, ref } from 'vue'
+import { useRouter } from 'vue-router'
+import { ApiError, createRequestId, diagnose } from '../api/client'
+import { diagnosisStore } from '../store/diagnosis'
+
+const router = useRouter()
+
+const QUESTION_MAX = 2000
+const ANSWER_MAX = 3000
+
+const restored = diagnosisStore.lastInput || {}
+
+const form = reactive({
+  question: restored.question || '',
+  answer: restored.answer || '',
+})
+
+const loading = ref(false)
+const error = ref(null)
+const elapsed = ref(0)
+
+const questionOver = computed(() => form.question.length > QUESTION_MAX)
+const answerOver = computed(() => form.answer.length > ANSWER_MAX)
+const canSubmit = computed(
+  () =>
+    !loading.value &&
+    form.question.trim().length > 0 &&
+    form.answer.trim().length > 0 &&
+    !questionOver.value &&
+    !answerOver.value,
+)
+
+let timer = null
+
+function startTimer() {
+  elapsed.value = 0
+  timer = setInterval(() => {
+    elapsed.value += 1
+  }, 1000)
+}
+
+function stopTimer() {
+  if (timer) clearInterval(timer)
+  timer = null
+}
+
+function fillSample() {
+  form.question = '求函数 f(x)=x^3-3x 在区间 [-2,2] 上的最大值与最小值。'
+  form.answer =
+    "f'(x)=3x^2-3，令 f'(x)=0 得 x=±1。f(1)=1-3=-2，f(-1)=-1+3=2。所以最大值是 2，最小值是 -2。"
+  error.value = null
+}
+
+async function submit() {
+  if (!canSubmit.value) return
+
+  loading.value = true
+  error.value = null
+  diagnosisStore.setInput({ question: form.question, answer: form.answer })
+  startTimer()
+
+  try {
+    const result = await diagnose({
+      request_id: createRequestId(),
+      question: { text: form.question.trim(), subject: 'math', source: 'user_input' },
+      student_answer: { text: form.answer.trim() },
+      options: { need_similar_questions: true, similar_count: 3 },
+    })
+    diagnosisStore.setResult(result)
+    router.push('/report')
+  } catch (e) {
+    error.value =
+      e instanceof ApiError
+        ? e
+        : new ApiError('UNKNOWN', '提交失败，请稍后重试。', true)
+  } finally {
+    stopTimer()
+    loading.value = false
+  }
+}
+</script>
+
+<template>
+  <section>
+    <h1 class="page-title">录入错题</h1>
+    <p class="page-desc">
+      粘贴原题与你的完整解法。诊断会指出第一个出错的步骤，而不是只给标准答案。
+    </p>
+
+    <div v-if="error" class="banner banner-danger">
+      <div class="banner-body">
+        <strong>{{ error.message }}</strong>
+        <span class="banner-code">{{ error.code }}</span>
+        <div v-if="error.retryable" style="margin-top: 6px; font-size: 13px">
+          输入内容已为你保留，可直接重试。
+        </div>
+      </div>
+      <button class="btn btn-ghost" type="button" @click="submit">重试</button>
+    </div>
+
+    <form class="card" @submit.prevent="submit">
+      <label class="field">
+        <span class="field-label">
+          <span>原题</span>
+          <span class="counter" :class="{ over: questionOver }">
+            {{ form.question.length }} / {{ QUESTION_MAX }}
+          </span>
+        </span>
+        <textarea
+          v-model="form.question"
+          :class="{ over: questionOver }"
+          placeholder="把题目原文粘贴进来，包含所有已知条件。"
+          rows="4"
+        ></textarea>
+      </label>
+
+      <label class="field">
+        <span class="field-label">
+          <span>你的解法</span>
+          <span class="counter" :class="{ over: answerOver }">
+            {{ form.answer.length }} / {{ ANSWER_MAX }}
+          </span>
+        </span>
+        <textarea
+          v-model="form.answer"
+          :class="{ over: answerOver }"
+          placeholder="写下你的完整解题过程——包括每一步推导，而不是只写最终答案。诊断质量取决于这里的信息量。"
+          rows="7"
+        ></textarea>
+        <span class="field-tip">只写最终答案时，很难判断是思路错了还是计算笔误。</span>
+      </label>
+
+      <div class="actions">
+        <button class="btn btn-primary" type="submit" :disabled="!canSubmit">
+          <span v-if="loading" class="spinner"></span>
+          {{ loading ? `诊断中… ${elapsed}s` : '开始诊断' }}
+        </button>
+        <button class="btn btn-ghost" type="button" :disabled="loading" @click="fillSample">
+          填入示例
+        </button>
+        <span v-if="loading" class="mono">模型推理通常需要 5–20 秒，请勿关闭页面</span>
+      </div>
+    </form>
+  </section>
+</template>
