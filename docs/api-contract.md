@@ -123,7 +123,7 @@
     "model": "待定",
     "latency_ms": 6120,
     "rag_hit_count": 4,
-    "prompt_version": "v0.1.0",
+    "prompt_version": "v0.2.0",
     "created_at": "2026-12-04T10:21:33+08:00",
     "fake_mode": false
   }
