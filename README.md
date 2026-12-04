@@ -59,8 +59,10 @@
 
 | 阶段 | 目标 | 状态 |
 | --- | --- | --- |
-| 一期（本期） | 文本粘贴录入题目与错解，输出可视化诊断报告 | 本期交付 |
+| 一期（本期） | 文本粘贴录入题目与错解，输出可视化诊断报告 | **2026-12-15 交付** |
 | 二期 | 支持拍照 / 图片上传录入（OCR 或 多模态模型） | 规划中，不在本期范围 |
+
+> 一期的时间安排见 [第 11 节开发计划](#11-开发计划)，阶段划分与负责人已落实到 Issue 里程碑。
 
 ## 4. 核心功能
 
@@ -274,16 +276,30 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 
 ## 11. 开发计划
 
-立项书未给出时间表，以下阶段划分为**建议方案**，时间节点待团队评审后填写。
+**交付截止：2026-12-15**（硬截止，倒排 12 天）。12/15 当天只做验收与演示准备，不再合入新功能。
 
-| 阶段 | 主要工作 | 交付物 | 时间 |
-| --- | --- | --- | --- |
-| M0 立项与骨架 | 仓库搭建、技术选型、接口契约、标注规范 | 可运行的空骨架 + 接口文档 | 待补充 |
-| M1 数据与标注 | 收集真实错解，完成 50 道题的错因与知识点标注 | 标注测试集 | 待补充 |
-| M2 AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG 接入 | 诊断 API（Python 封装） | 待补充 |
-| M3 前后端打通 | 录入页、报告页、题库存储与接口联调 | 端到端可用的 Web 应用 | 待补充 |
-| M4 容错与评测 | 异常与超时容错、交叉测试、指标评测 | 评测报告 + 缺陷清单 | 待补充 |
-| M5 验收与文档 | 修复遗留问题、整理文档与演示材料 | 最终交付物 | 待补充 |
+| 阶段 | 时间 | 主要工作 | 交付物 | 负责人 |
+| --- | --- | --- | --- | --- |
+| M0 立项与骨架 | 12/04 – 12/05 | 技术栈、接口契约、仓库与协作设施、可运行骨架（主体已完成） | 骨架 + 契约 v0.1 | 全员 |
+| M1 数据与标注 | 12/05 – 12/09 | 标注规范、三人校准试标、50 道评测集 | `docs/labeling-guide.md`、`data/samples/` | @Wcyy1031（规范）· 全员（标注） |
+| M2 AI 核心 | 12/07 – 12/11 | CoT 提示词、错因诊断、知识点标签、RAG 接入 | 接真链路的诊断 API | @Wcyy1031 |
+| M3 前后端打通 | 12/10 – 12/13 | 后端接真链路、前端接真实数据、端到端联调 | 可用的 Web 应用 | @Nothing-mash · @lvyixi1110 |
+| M4 容错与评测 | 12/12 – 12/14 | 异常与超时容错、交叉测试、四项指标评测 | 评测报告 + 缺陷清单 | @Nothing-mash（容错）· @Wcyy1031（指标） |
+| M5 验收与文档 | 12/14 – 12/15 | 缺陷修复、演示材料、文档定稿 | 最终交付物 | 全员 |
+
+阶段之间存在有意重叠（如 M2 与 M1 尾部并行、M3 与 M4 并行），因为三人各自负责的模块可以同时推进。**但两个时间点不能动：**
+
+- **12/09 数据集冻结** —— 之后再改标注，前面跑的评测全部作废
+- **12/13 端到端跑通** —— 否则演示没有可展示的东西
+
+### 风险与对策
+
+| 风险 | 影响 | 对策 |
+| --- | --- | --- |
+| 50 道题标注延期 | 四项指标失去基准，M4 无法交付 | 12/09 硬冻结；优先把 30 道做扎实，剩余按「只算错因一致率」降级统计 |
+| 模型错因判断准确率不达标 | 核心卖点站不住 | 12/10 前跑出基线；不达标就把范围收敛到单一学科（高数），不硬撑全学科 |
+| RAG 接入耗时超预期 | 相似题推荐不可用 | 用固定题库 + 关键词检索兜底，向量检索列为二期 |
+| 12/15 前来不及全部完成 | 交付不完整 | 优先级排序：诊断主链路 > 报告页 > 错题管理 > 相似题；宁可砍功能不砍质量 |
 
 ## 12. 协作方式
 
@@ -382,16 +398,15 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 
 | # | 待补充项 | 影响范围 | 责任方 | Issue |
 | --- | --- | --- | --- | --- |
-| 1 | 时间表与里程碑日期（M0–M5） | 开发计划 | @lvyixi1110 | [#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19) |
-| 2 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
-| 3 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
-| 4 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
-| 5 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
-| 6 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
-| 7 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
-| 8 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
+| 1 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
+| 2 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
+| 3 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
+| 4 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
+| 5 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
+| 6 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
+| 7 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
 
-> ✅ 已闭环：技术栈选型（FastAPI + Vue 3 + SQL Server，测试用 SQLite），见 Issue [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）。
 
 ---
 
