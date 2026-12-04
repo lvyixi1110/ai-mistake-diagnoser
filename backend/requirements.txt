@@ -2,5 +2,10 @@ fastapi==0.115.6
 uvicorn[standard]==0.34.0
 pydantic==2.10.4
 pydantic-settings==2.7.0
+
+# ai/client.py 直接调用 OpenAI 兼容接口，httpx 是运行时依赖（不只在测试里用）。
+# 之前它只钉在 requirements-dev.txt，装 requirements.txt 的生产环境会在 import 阶段崩。
 httpx==0.28.1
-pyodbc==5.5.0
+
+# pyodbc 不在这里：单测与 CI 都走 SQLite，不需要 SQL Server 驱动。
+# 需要连 SQL Server 时再装：pip install -r requirements-mssql.txt

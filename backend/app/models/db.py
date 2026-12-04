@@ -88,6 +88,22 @@ def _mssql_connect_string(database: str) -> str:
     return ";".join(parts)
 
 
+def _load_pyodbc():
+    """按需加载 SQL Server 驱动，并在缺失时给出可执行的修复建议。
+
+    pyodbc 不是核心依赖：单测与 CI 都走 SQLite，不需要它。
+    因此缺驱动时报「装什么」比抛一句 ModuleNotFoundError 有用得多。
+    """
+    try:
+        import pyodbc
+    except ImportError as exc:
+        raise RuntimeError(
+            "DATABASE_URL 指向 SQL Server，但当前环境没有 pyodbc。"
+            "请执行：pip install -r backend/requirements-mssql.txt"
+        ) from exc
+    return pyodbc
+
+
 @contextmanager
 def connect(database: str | None = None) -> Iterator[Any]:
     settings = get_settings()
@@ -105,7 +121,7 @@ def connect(database: str | None = None) -> Iterator[Any]:
             conn.close()
         return
 
-    import pyodbc  # 仅在使用 SQL Server 时要求安装
+    pyodbc = _load_pyodbc()
 
     target = database or settings.mssql_config()["database"]
     conn = pyodbc.connect(_mssql_connect_string(target), timeout=10)
@@ -119,12 +135,12 @@ def connect(database: str | None = None) -> Iterator[Any]:
 def _ensure_database() -> None:
     """SQL Server 上库不存在时自动建库，省掉手工 CREATE DATABASE。"""
     settings = get_settings()
-    # 先判后端再 import：import pyodbc 放在这份判断之前，会让「只想跑 SQLite 单测」
+    # 先判后端再加载驱动：加载放在这份判断之前，会让「只想跑 SQLite 单测」
     # 的机器（以及没装 unixodbc 的 Linux CI）在 import 阶段就崩掉。
     if settings.db_backend != "mssql":
         return
 
-    import pyodbc
+    pyodbc = _load_pyodbc()
 
     name = settings.mssql_config()["database"]
     conn = pyodbc.connect(_mssql_connect_string("master"), timeout=10, autocommit=True)
