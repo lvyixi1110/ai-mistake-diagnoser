@@ -180,8 +180,8 @@ ai-mistake-diagnoser/
 │   └── rag/               # 检索与词表
 ├── frontend/              # Vue 3 + Vite
 │   ├── src/
-│   │   ├── views/         # 录入页、报告页
-│   │   ├── components/    # 分步对照、知识点标签、相似题卡片
+│   │   ├── views/         # 录入页、报告页、错题本（列表 + 详情）
+│   │   ├── components/    # 报告主体、分步对照、知识点标签、相似题卡片
 │   │   └── api/           # 契约封装的请求层
 │   └── package.json
 ├── data/
