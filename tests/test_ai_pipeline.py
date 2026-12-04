@@ -10,6 +10,7 @@ from ai.client import LLMClient
 from ai.errors import LLMError, LLMFormatError, LLMRateLimitError, LLMTimeoutError
 from ai.pipeline import run
 from ai.rag import QuestionBank, load_vocab
+from ai.schema import normalize_verdict
 from fakes import STEPS_WRONG, VERDICT_CORRECT, VERDICT_WRONG, FakeClient
 
 
@@ -168,3 +169,41 @@ def test_client_gives_up_after_two_attempts():
     client = _client(handler)
     with pytest.raises(LLMError):
         client.complete_json(system="s", user="u")
+
+
+def test_client_does_not_retry_on_timeout():
+    """超时不重试：一次已等满 LLM_TIMEOUT_SECONDS，立刻再等一次只是让用户多等一倍。
+
+    这条同时把「一次诊断的最坏耗时」钉在 2 × 30s 附近。如果哪天有人把
+    LLMTimeoutError.transient 改回 True，两次调用 × 两次尝试 = 120s，
+    远超契约承诺，前端会在半路掐断连接，用户看到的是假超时。
+    """
+    seen = {"n": 0}
+
+    def handler(request):
+        seen["n"] += 1
+        raise httpx.ReadTimeout("too slow", request=request)
+
+    client = _client(handler)
+    with pytest.raises(LLMTimeoutError):
+        client.complete_json(system="s", user="u")
+    assert seen["n"] == 1
+
+
+def test_verdict_accepts_string_boolean():
+    """LLM_JSON_MODE=false 时模型常把布尔写成字符串，不能靠 bool() 猜。"""
+    verdict = normalize_verdict({**VERDICT_WRONG, "is_correct": "false"})
+    assert verdict["is_correct"] is False
+    assert verdict["error_step_no"] == 3
+
+    verdict = normalize_verdict({**VERDICT_CORRECT, "is_correct": "true"})
+    assert verdict["is_correct"] is True
+
+
+def test_verdict_rejects_unparsable_boolean():
+    """认不出来就报错，绝不默认成「判对」——那会把错题静默当成对的。"""
+    with pytest.raises(LLMFormatError):
+        normalize_verdict({**VERDICT_WRONG, "is_correct": "大概不对"})
+
+    with pytest.raises(LLMFormatError):
+        normalize_verdict({**VERDICT_WRONG, "is_correct": None})

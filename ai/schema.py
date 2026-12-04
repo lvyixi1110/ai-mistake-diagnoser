@@ -40,11 +40,36 @@ def _confidence(value: Any, default: float = 0.5) -> float:
     return min(1.0, max(0.0, round(number, 3)))
 
 
+_TRUE_WORDS = {"true", "yes", "y", "1", "correct", "对", "是"}
+_FALSE_WORDS = {"false", "no", "n", "0", "incorrect", "错", "否"}
+
+
+def _as_bool(value: Any, *, field: str) -> bool:
+    """严格解析布尔值。
+
+    不能直接 bool()：`bool("false")` 是 True。`LLM_JSON_MODE=false` 时（部分兼容端点
+    不认 response_format），模型很容易把布尔写成字符串 "false"，那样「判错」会被当成
+    「判对」，而且不会报错——normalize_verdict 会走全对分支把 error_step_no 抹成 None，
+    响应自洽得像真判对了一样，是最难查的一类静默错误。认不出来就抛错，不猜。
+    """
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in _TRUE_WORDS:
+            return True
+        if text in _FALSE_WORDS:
+            return False
+    raise LLMFormatError(f"verdict.{field} 不是布尔值：{value!r}")
+
+
 def normalize_verdict(raw: dict[str, Any]) -> dict[str, Any]:
     if not isinstance(raw, dict):
         raise LLMFormatError("verdict 不是 JSON 对象。")
 
-    is_correct = bool(raw.get("is_correct"))
+    is_correct = _as_bool(raw.get("is_correct"), field="is_correct")
     summary = _text(raw.get("summary"))
     if not summary:
         raise LLMFormatError("verdict.summary 不能为空。")

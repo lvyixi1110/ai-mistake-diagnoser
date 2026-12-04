@@ -15,11 +15,17 @@ class AIError(RuntimeError):
 
 
 class LLMTimeoutError(AIError):
-    """模型调用超时 → 504 LLM_TIMEOUT。"""
+    """模型调用超时 → 504 LLM_TIMEOUT。
+
+    刻意**不在客户端内部重试**（transient=False）：一次超时已经等满 30s，
+    立刻再等 30s 只是把用户从「35 秒没反应」变成「65 秒没反应」，而多半还是同一个
+    超时。一次诊断最多两次调用（verdict + steps），两次都重试的话最坏 120s，
+    远超契约承诺的 30s。真要重试交给前端（504 是 retryable=true），由用户决定。
+    """
 
     code = "LLM_TIMEOUT"
     retryable = True
-    transient = True
+    transient = False
 
 
 class LLMRateLimitError(AIError):
