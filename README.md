@@ -82,6 +82,8 @@
 
 采用 **LLM + CoT 思维链推理**，并配合 **RAG 检索私有题库** 降低模型幻觉。
 
+实现落在顶层 [`ai/`](ai/README.md)：一次诊断 = 两次模型调用（先定位、再讲步骤）+ 一次题库检索。知识点只能从 [`docs/knowledge-points.md`](docs/knowledge-points.md) 的词表里选，相似题只从受控题库里捞且排除原题，模型不参与「造标签」和「造题」。
+
 ```
 输入：原题 + 学生的错误解法
         │
@@ -259,13 +261,15 @@ mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_conne
 | 变量 | 说明 | 是否必填 |
 | --- | --- | --- |
 | `LLM_API_KEY` | 大模型服务密钥 | 是（接真实模型时） |
+| `LLM_BASE_URL` | OpenAI 兼容端点，换服务商只改这一行 | 是（接真实模型时） |
 | `LLM_MODEL` | 模型标识，对应契约 `meta.model` | 是 |
+| `LLM_JSON_MODE` | 端点不认 `response_format` 时设 `false`，改由提示词约束 JSON | 否 |
 | `LLM_TIMEOUT_SECONDS` | 调用超时，默认 30 | 否 |
 | `DATABASE_URL` | 默认指向本机 SQL Server 的 `aimd` 库；改 `sqlite:///./data/app.db` 可切回 SQLite | 否 |
 
 > 后端未配置 `LLM_API_KEY` 时应以「假数据模式」启动，直接返回契约中的示例响应——这保证前端同学不必等 AI 侧完成就能开发。
 >
-> 反向的护栏同样重要：**配了 Key 但链路尚未接入时，接口返回 `501 PIPELINE_NOT_READY`，而不是演示数据。** `meta.fake_mode` 由结果来源决定，不由「有没有配密钥」决定——否则填上 Key 的瞬间，假数据就会披着真结果的外衣进验收。
+> 反向的护栏同样重要：**只要有密钥，就绝不返回演示数据。** M2 接通后 `PIPELINE_READY=True`，链路异常（超时 / 限流 / 模型返回不合规）走 `504` `429` `500`，不会再退回演示结果。`meta.fake_mode` 由结果来源决定，不由「有没有配密钥」决定——否则填上 Key 的瞬间，假数据就会披着真结果的外衣进验收。
 
 ### 运行测试
 

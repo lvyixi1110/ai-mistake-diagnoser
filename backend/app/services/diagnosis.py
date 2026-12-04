@@ -1,12 +1,12 @@
 """诊断服务。
 
-当前实现为「假数据模式」：严格按 docs/api-contract.md 的示例结构返回固定结果，
-用于打通前后端链路。真实 CoT + RAG 链路由 AI 负责人在 `_real_pipeline()` 内实现，
-外层接口与响应结构不需要改动。
+两条路径二选一：
+- 未配置 `LLM_API_KEY` → 假数据模式，返回契约示例，供前后端联调；
+- 已配置 → 走 `ai/` 的真实 CoT + RAG 链路（见 ai/README.md）。
 
 关于 fake_mode 的约定（重要）：
 - `_demo_response()` 返回的一律是演示数据，所以它的 meta.fake_mode 恒为 True；
-- 是否走演示数据，由 PIPELINE_READY + 是否配置密钥共同决定，**不**由「有没有 Key」单独决定。
+- 是否走演示数据只由「有没有密钥」决定，不由 PIPELINE_READY 决定。
   否则只要有人把 LLM_API_KEY 填上，演示数据就会带着 fake_mode=False 出街，
   团队会误以为真链路已经通了。
 """
@@ -29,9 +29,11 @@ from app.schemas.diagnosis import (
     Verdict,
 )
 
-# M2 接入真实链路后改为 True。在此之前，配了密钥也不会走模型，
-# 而是明确返回 501 —— 见 `_run_pipeline()`。
-PIPELINE_READY = False
+from ai import LLMConfigError, LLMClient, run as run_ai_pipeline
+
+# 真实链路已接通（M2，#15 / #16）。是否真的走模型由 `_run_pipeline()` 的
+# 判定顺序决定：先看有没有密钥，再看链路是否就绪。
+PIPELINE_READY = True
 
 # 契约 §3 中的示例题：f(x)=x^3-3x^2+2 在 [-1,4] 上的最值，学生漏掉了端点 x=4。
 # 订正：f'(x)=0 → x=0,2；f(0)=2，f(2)=-2，f(-1)=-2，f(4)=18 → 最大值 18、最小值 -2。
@@ -95,34 +97,82 @@ def new_diagnosis_id() -> str:
 
 
 def _run_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
-    """诊断链路入口：演示数据 / 真实链路，二选一，不允许第三种。
+    """诊断链路入口：演示数据 / 真实链路 / 明确失败，三选一，不允许第四种。
 
-    约定：
-    - 必须先产出 verdict.error_step_no 与 verdict.error_type，再生成讲解；
-    - knowledge_points 的 code 必须来自知识点词表，未命中返回 UNMAPPED。
+    判定顺序很重要：**先看有没有密钥，再看链路是否就绪**。
+    反过来写会导致 PIPELINE_READY 翻成 True 之后，没配 LLM_API_KEY 的机器
+    也直接进 _real_pipeline，拿空密钥去调模型——报出来的是鉴权错，
+    而不是「你还没配密钥」。（这条顺序在 #28 修过一次，合并 (#24) 时被覆盖，
+    本 PR 一并恢复，并有用例锁住。）
     """
+    if get_settings().use_fake_data:
+        # 没有密钥 → 演示模式，meta.fake_mode=True，前端会挂黄条提示
+        return _demo_response(req)
+
     if not PIPELINE_READY:
-        if get_settings().use_fake_data:
-            # 没有密钥 → 演示模式，meta.fake_mode=True，前端会挂黄条提示
-            return _demo_response(req)
         # 有密钥但链路没接 → 明确失败。这里绝不能落到 _demo_response，
         # 否则演示数据会带着 fake_mode=False 出街，被当成真实诊断验收。
         raise PipelineNotReadyError(
             "已配置 LLM_API_KEY，但真实诊断链路尚未接入（PIPELINE_READY=False）"
         )
+
     return _real_pipeline(req)
 
 
-def _real_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
-    """真实 CoT + RAG 链路（M2 实现点，见 Issue #15 / #16）。
+def _build_llm_client() -> LLMClient:
+    """按配置建客户端；配置不全时给「该填什么」而不是一个空指针。"""
+    settings = get_settings()
+    if not settings.llm_base_url.strip():
+        raise LLMConfigError(
+            "已配置 LLM_API_KEY，但缺少 LLM_BASE_URL。"
+            "示例：LLM_BASE_URL=https://api.openai.com/v1（或你所用服务商的兼容端点）"
+        )
+    if settings.llm_model.strip() in {"", "stub"}:
+        raise LLMConfigError(
+            "已配置 LLM_API_KEY，但 LLM_MODEL 仍是默认值 stub；请在 .env 里填真实模型名。"
+        )
+    return LLMClient(
+        base_url=settings.llm_base_url,
+        api_key=settings.llm_api_key,
+        model=settings.llm_model,
+        timeout=float(settings.llm_timeout_seconds),
+        json_mode=settings.llm_json_mode,
+    )
 
-    实现步骤建议：
-    1. 先让模型产出 {error_step_no, error_type, secondary_types}，此步禁止输出完整答案；
-    2. 再要求逐步骤对比，产出 steps[]；
-    3. 知识点 code 从 docs/knowledge-points.md 词表映射，未命中填 UNMAPPED；
-    4. 相似题只出题干，answer_available 恒为 False。
+
+def _real_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
+    """真实 CoT + RAG 链路：模型只做判断与讲解，标签与题目来自受控资源。
+
+    具体实现见 `ai/pipeline/diagnose.py`；这里只负责
+    「AI 结果 → 契约响应模型」的映射。
     """
-    raise PipelineNotReadyError("真实诊断链路尚未实现（M2，见 Issue #15）")
+    client = _build_llm_client()
+    result = run_ai_pipeline(
+        question=req.question.text,
+        answer=req.student_answer.text,
+        subject=req.question.subject,
+        similar_count=req.options.similar_count,
+        need_similar=req.options.need_similar_questions,
+        client=client,
+    )
+
+    return DiagnoseResponse(
+        request_id=req.request_id,
+        diagnosis_id=new_diagnosis_id(),
+        verdict=Verdict(**result.verdict),
+        steps=[Step(**step) for step in result.steps],
+        knowledge_points=[KnowledgePoint(**point) for point in result.knowledge_points],
+        similar_questions=[SimilarQuestion(**item) for item in result.similar_questions],
+        meta=Meta(
+            model=result.model,
+            latency_ms=0,
+            rag_hit_count=result.rag_hit_count,
+            prompt_version=result.prompt_version,
+            created_at=datetime.now().astimezone().isoformat(timespec="seconds"),
+            # 真实链路产出，不是演示数据
+            fake_mode=False,
+        ),
+    )
 
 
 def _demo_response(req: DiagnoseRequest) -> DiagnoseResponse:

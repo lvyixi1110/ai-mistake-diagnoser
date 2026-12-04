@@ -12,6 +12,7 @@ import uuid
 
 import pytest
 
+from ai.errors import LLMConfigError
 from app.core.config import get_settings
 from app.core.errors import PipelineNotReadyError
 from app.schemas.diagnosis import DiagnoseRequest
@@ -89,7 +90,11 @@ def test_diagnose_response_matches_contract(client):
         assert isinstance(verdict["error_step_no"], int) and verdict["error_step_no"] >= 1
         assert verdict["error_type"] in VALID_ERROR_TYPES
 
-    assert body["steps"], "steps 不能为空，契约要求至少包含首个出错步骤"
+    # 全对时 steps 允许为空：契约只要求「至少包含首个出错步骤」，没有错就没有必填的步骤。
+    # 这里不能无条件断言非空，否则真链路判出一道全对的题就会红，而原因是测试写错了。
+    # （这条断言曾在 #28 改成条件式，合并 (#24) 时被覆盖，本 PR 一并恢复。）
+    if verdict["error_step_no"] is not None:
+        assert body["steps"], "判错时 steps 不能为空：契约要求至少包含首个出错步骤"
     for step in body["steps"]:
         assert step["status"] in {"ok", "error", "uncertain"}
 
@@ -150,15 +155,43 @@ def test_correct_solution_reports_no_error(client):
     assert verdict["error_type"] is None
 
 
-def test_pipeline_not_ready_refuses_demo_fallback(monkeypatch):
-    """配了密钥但链路没接时，必须抛错，绝不能落回演示数据。"""
+def test_configured_key_never_falls_back_to_demo(monkeypatch):
+    """配了密钥就走真实链路：配置不全时抛错，绝不能落回演示数据。
+
+    M2 接通后 `PIPELINE_READY=True`，501 分支不会再被走到；
+    这里锁住的是更根本的一条约束——只要有密钥，就绝不许返回演示结果。
+    """
 
     class _Configured:
         use_fake_data = False
+        llm_api_key = "k"
+        llm_base_url = ""
+        llm_model = ""
+        llm_timeout_seconds = 30
+        llm_json_mode = True
 
     monkeypatch.setattr(diagnosis_service, "get_settings", lambda: _Configured())
-    with pytest.raises(PipelineNotReadyError):
+    with pytest.raises(LLMConfigError):
         diagnosis_service._run_pipeline(DiagnoseRequest(**payload()))
+
+
+def test_no_key_still_demo_when_pipeline_ready(monkeypatch):
+    """没配密钥时，即使链路已接通也必须走演示数据。
+
+    锁的是判定顺序：先看密钥、后就绪。写反了（先判 PIPELINE_READY）会让
+    `PIPELINE_READY=True` 之后的每台无密钥机器都拿空密钥去调模型，
+    报出来的是鉴权错而不是「你还没配密钥」。
+    """
+
+    class _NoKey:
+        use_fake_data = True
+        llm_model = "stub"
+        prompt_version = "v0.2.0"
+
+    monkeypatch.setattr(diagnosis_service, "get_settings", lambda: _NoKey())
+    monkeypatch.setattr(diagnosis_service, "PIPELINE_READY", True)
+    res = diagnosis_service._run_pipeline(DiagnoseRequest(**payload()))
+    assert res.meta.fake_mode is True
 
 
 def test_pipeline_not_ready_maps_to_501(client, monkeypatch):

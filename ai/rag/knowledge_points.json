@@ -1,0 +1,62 @@
+[
+  {
+    "code": "CALC-DERIV-EXTREMUM",
+    "name": "导数与函数最值",
+    "aliases": ["最值", "极值", "导数应用", "单调性与极值"]
+  },
+  {
+    "code": "CALC-CLOSED-INTERVAL",
+    "name": "闭区间最值定理",
+    "aliases": ["端点比较", "闭区间", "连续函数最值"]
+  },
+  {
+    "code": "CALC-DERIV-CHAIN",
+    "name": "复合函数求导",
+    "aliases": ["链式法则", "复合求导", "隐函数求导"]
+  },
+  {
+    "code": "CALC-LIMIT-EQUIV",
+    "name": "等价无穷小",
+    "aliases": ["极限", "等价代换", "洛必达"]
+  },
+  {
+    "code": "CALC-INTEGRAL-SUBST",
+    "name": "换元积分法",
+    "aliases": ["凑微分", "变量代换", "不定积分"]
+  },
+  {
+    "code": "CALC-INTEGRAL-PARTS",
+    "name": "分部积分法",
+    "aliases": ["分部积分", "定积分计算"]
+  },
+  {
+    "code": "ALG-MATRIX-RANK",
+    "name": "矩阵的秩",
+    "aliases": ["秩", "初等变换", "线性方程组解的判定"]
+  },
+  {
+    "code": "ALG-DETERMINANT",
+    "name": "行列式展开",
+    "aliases": ["行列式", "按行展开", "范德蒙德行列式"]
+  },
+  {
+    "code": "PROB-CONDITIONAL",
+    "name": "条件概率",
+    "aliases": ["条件概率公式", "独立性"]
+  },
+  {
+    "code": "PROB-BAYES",
+    "name": "全概率与贝叶斯公式",
+    "aliases": ["全概率", "贝叶斯", "逆概"]
+  },
+  {
+    "code": "DISCRETE-INDUCTION",
+    "name": "数学归纳法",
+    "aliases": ["归纳", "第二数学归纳法"]
+  },
+  {
+    "code": "DISCRETE-GRAPH-EULER",
+    "name": "欧拉图与一笔画",
+    "aliases": ["欧拉回路", "一笔画", "图的连通性"]
+  }
+]

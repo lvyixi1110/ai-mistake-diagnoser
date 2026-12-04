@@ -7,6 +7,8 @@ from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from ai.errors import AIError
+
 logger = logging.getLogger(__name__)
 
 
@@ -79,6 +81,33 @@ async def pipeline_not_ready_handler(
             "PIPELINE_NOT_READY",
             "服务已配置模型密钥，但真实诊断链路尚未接入；请改用假数据模式联调。",
             False,
+        ),
+    )
+
+
+async def ai_exception_handler(request: Request, exc: AIError) -> JSONResponse:
+    """把 AI 链路异常映射成契约 §3 的错误码。
+
+    映射规则写在异常类上（`ai/errors.py`），这里只翻成 HTTP 状态码，
+    避免「到底算 500 还是 504」这类判断散落在业务代码里。
+    """
+    status_by_code = {
+        "LLM_TIMEOUT": 504,
+        "RATE_LIMITED": 429,
+        "RAG_UNAVAILABLE": 503,
+    }
+    status_code = status_by_code.get(exc.code, 500)
+    logger.warning(
+        "AI 链路异常 %s（%s）: %s %s", exc.code, status_code, request.method, request.url.path
+    )
+    request_id = await _peek_request_id(request)
+    return JSONResponse(
+        status_code=status_code,
+        content=error_body(
+            request_id,
+            exc.code,
+            str(exc) or "模型调用失败，请稍后重试。",
+            exc.retryable,
         ),
     )
 
