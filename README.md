@@ -2,7 +2,14 @@
 
 > 输入「原题 + 学生的错解」，由 AI 定位首个思维卡点，输出错因诊断、知识点标签、对照分步解析与同类习题——不止判对错，而是让用户在错题里真正学会。
 
-[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]()
+[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]() [![Visibility](https://img.shields.io/badge/repository-public-brightgreen)]()
+
+| 仓库信息 | 内容 |
+| --- | --- |
+| 地址 | https://github.com/lvyixi1110/ai-mistake-diagnoser |
+| 可见性 | 公开（public）—— 任何人可阅读、Fork、提 Issue；写入权限仅限团队成员 |
+| 协作者 | @nothing（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
+| 默认分支 | `main`（受保护，仅接受 PR 合并） |
 
 ---
 
@@ -187,7 +194,9 @@ cd ai-mistake-diagnoser
 
 ## 12. 协作方式
 
-**仓库为私有仓库**，需由仓库所有者邀请成员成为 Collaborator 后才能推送。
+**仓库为公开仓库**：任何人都可以阅读代码、Fork 仓库、提交 Issue。但 **Write 权限仅授予团队成员**——需先由仓库所有者发出协作者邀请，成员接受后获得推送权限。
+
+> 外部贡献者请走 Fork + PR 流程，不要在 Issue 中粘贴完整的题面原文（涉及版权，见 [贡献规范](#13-贡献规范)）。
 
 ### 分支模型
 
@@ -262,11 +271,13 @@ cd ai-mistake-diagnoser
 
 团队 3 人，无专职测试，全员参与迭代。
 
-| 成员 | 角色 | 主要职责 |
-| --- | --- | --- |
-| 陈慧祺 | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
-| 王成媛 | 后端 | Web 服务、题库存储与接口、联调部署；异常与超时容错 |
-| 李奕欣 | 前端 + 测试 | 录入与报告页面；编写用例、交叉测试、汇总数据与文档 |
+| 成员 | GitHub | 角色 | 主要职责 |
+| --- | --- | --- | --- |
+| 陈慧祺 | [@nothing](https://github.com/nothing) | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
+| 王成媛 | [@Wcyy1031](https://github.com/Wcyy1031) | 后端 | Web 服务、题库存储与接口、联调部署；异常与超时容错 |
+| 李奕欣 | [@lvyixi1110](https://github.com/lvyixi1110) | 前端 + 测试 | 录入与报告页面；编写用例、交叉测试、汇总数据与文档 |
+
+> 需要他人配合的事项，请在 Issue 或 PR 中直接 `@` 对应成员，而不是只写角色或姓名，确保对方能收到通知。
 
 ## 16. 待补充事项
 
@@ -281,8 +292,8 @@ cd ai-mistake-diagnoser
 | 5 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | 待认领 |
 | 6 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | 待认领 |
 | 7 | 例会时间、沟通群、紧急联系人 | 沟通安排 | 待认领 |
-| 8 | 协作者的 GitHub 账号（用于邀请 Collaborator 与 @ 提及） | 协作方式 | 仓库所有者 |
-| 9 | 开源许可证类型 | 对外发布 | 待认领 |
+| 8 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | 待认领 |
+| 9 | 是否启用 CI 与分支保护必过检查（Reviewed / 测试通过） | 协作方式 | 待认领 |
 
 ---
 
