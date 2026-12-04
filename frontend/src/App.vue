@@ -3,7 +3,10 @@ import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { computed } from 'vue'
 
 const route = useRoute()
+// 详情页属于「错题本」这条线，导航要高亮在错题本上，而不是三个都不亮
+const isInput = computed(() => route.name === 'input')
 const isReport = computed(() => route.name === 'report')
+const isHistory = computed(() => route.name === 'history' || route.name === 'history-detail')
 </script>
 
 <template>
@@ -17,8 +20,9 @@ const isReport = computed(() => route.name === 'report')
         </div>
       </div>
       <nav class="app-nav">
-        <RouterLink to="/" :class="{ active: !isReport }">录入错题</RouterLink>
+        <RouterLink to="/" :class="{ active: isInput }">录入错题</RouterLink>
         <RouterLink to="/report" :class="{ active: isReport }">诊断报告</RouterLink>
+        <RouterLink to="/history" :class="{ active: isHistory }">错题本</RouterLink>
       </nav>
     </header>
 
