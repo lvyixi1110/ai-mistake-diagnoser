@@ -2,7 +2,7 @@
 
 > 输入「原题 + 学生的错解」，由 AI 定位首个思维卡点，输出错因诊断、知识点标签、对照分步解析与同类习题——不止判对错，而是让用户在错题里真正学会。
 
-[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]() [![Visibility](https://img.shields.io/badge/repository-public-brightgreen)]()
+[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]() [![Visibility](https://img.shields.io/badge/repository-public-brightgreen)]() [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 | 仓库信息 | 内容 |
 | --- | --- |
@@ -10,6 +10,7 @@
 | 可见性 | 公开（public）—— 任何人可阅读、Fork、提 Issue；写入权限仅限团队成员 |
 | 协作者 | @Nothing-mash（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
 | 默认分支 | `main`（受保护，仅接受 PR 合并） |
+| 许可证 | [MIT](LICENSE) —— 可自由使用、修改、分发，保留版权声明即可 |
 
 ---
 
@@ -405,10 +406,9 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 | 3 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
 | 4 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
 | 5 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
-| 6 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
-| 7 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
+| 6 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）。
 
 ---
 
