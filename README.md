@@ -111,11 +111,10 @@
 | --- | --- | --- | --- |
 | 后端 | **FastAPI** | Python 3.11+ / FastAPI 0.115+ | 原生 `async`，LLM 调用是长耗时 IO，异步避免阻塞；Pydantic 入参校验可直接落地契约里的字段约束 |
 | 前端 | **Vue 3** + Vite | Vue 3.5+ / Vite 6+ | 组合式 API 适合报告页这类数据驱动的多模块渲染；Vite 启动快，开发期热更新体验好 |
-| 存储 | **SQL Server 2022** + `pyodbc` | SQL Server 2019/2022 · ODBC Driver 18 | 课程环境的既定要求，三人本机均已安装；可以直接用 SSMS 看表、演示事务与查询计划 |
-| 存储（测试） | SQLite | `sqlite3` 标准库 | 仅用于单元测试与 CI，做到「不装数据库也能跑 pytest」 |
+| 存储 | **SQLite** | Python 标准库 `sqlite3` | 零依赖、单文件存储，无需安装任何数据库服务；课程场景数据量小，SQLite 完全够用，便于新成员与 CI 直接运行 |
 | 服务通信 | REST / JSON | — | 见 [`docs/api-contract.md`](docs/api-contract.md) |
 
-**为什么保留两套方言**：业务查询共用同一份 SQL，差异只在 DDL 与分页语法，集中在 `backend/app/models/db.py` 一处。这样新成员不必先配好 SQL Server 才能跑测试，CI 也不用为跑 9 条用例起一个数据库容器。
+**为什么只用 SQLite**：诊断结果数据量小、单机部署，SQLite 单文件即可满足，省去数据库服务的安装与配置成本；Python 标准库 `sqlite3` 直接可用，无需任何额外依赖。
 
 > 决策记录见 Issue [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)。切换数据库只影响 `backend` 数据访问层，接口契约不变。
 
@@ -160,7 +159,7 @@
 
 ## 9. 目录结构
 
-> ✅ 技术栈已定：FastAPI + Vue 3 + SQL Server（见 [第 5 节](#技术栈已定稿)）。
+> ✅ 技术栈已定：FastAPI + Vue 3 + SQLite（见 [第 5 节](#技术栈已定稿)）。
 
 ```
 ai-mistake-diagnoser/
@@ -173,9 +172,9 @@ ai-mistake-diagnoser/
 │   │   ├── main.py        # 应用入口、路由注册
 │   │   ├── api/           # 路由层（diagnose / history / health）
 │   │   ├── core/          # 配置、日志、异常处理
-│   │   ├── models/        # 数据访问层（SQL Server / SQLite 双方言）
+│   │   ├── models/        # 数据访问层（SQLite）
 │   │   └── services/      # 业务逻辑（含对 ai/ 的调用封装）
-│   ├── data/              # 本地 SQLite 运行文件（测试用，不入库）
+│   ├── data/              # 本地 SQLite 数据文件（app.db，不入库）
 │   └── requirements.txt
 ├── ai/                    # CoT 提示词、错因诊断、知识点标签、RAG 检索
 │   ├── prompts/           # 版本化提示词
@@ -205,12 +204,8 @@ ai-mistake-diagnoser/
 | --- | --- | --- |
 | Python | 3.11 及以上 | |
 | Node.js | 18 及以上（含 npm） | |
-| SQL Server | 2019 / 2022 | 开发与演示使用；**Windows 身份验证即可，无需建账号**。仅当 `DATABASE_URL` 指向 mssql 时需要 |
-| ODBC Driver 18 for SQL Server | 18.x | 随 SQL Server 或 SSMS 一起安装，`pyodbc` 依赖它。同上，仅 SQL Server 需要 |
 
-> 只想跑单元测试的话，SQL Server、ODBC 驱动、`pyodbc` **都不是必需的**——测试固定走 SQLite，
-> 依赖里已经把 `pyodbc` 拆到 `requirements-mssql.txt`，所以 `pip install -r requirements.txt`
-> 在任何机器（含 Linux CI）上都能装上。
+> 存储统一使用 SQLite（Python 标准库 `sqlite3`），无需安装任何数据库服务或驱动。
 
 ### 后端
 
@@ -221,9 +216,6 @@ cd ai-mistake-diagnoser/backend
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
-# 连 SQL Server 才需要这一行（多装一个 pyodbc）；只用 SQLite 可跳过
-pip install -r requirements-mssql.txt
 
 cp ../.env.example .env          # 填入模型 API Key（.env 已在 .gitignore 中）
 uvicorn app.main:app --reload --port 8000
@@ -244,17 +236,15 @@ npm run dev
 
 ### 数据库
 
-默认连本机 SQL Server 的 `aimd` 库，**首次启动会自动建库建表**，不需要手工执行 `CREATE DATABASE`：
+默认使用 SQLite 单文件存储，数据库文件位于 `data/app.db`，**首次启动会自动建表**，不需要手工执行任何建库语句：
 
 ```
-mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes
+sqlite:///./data/app.db
 ```
 
-- 认证方式：默认 **Windows 身份验证**，用当前 Windows 账号登录，不必配 sa 密码。
-- 想用 SQL 账号，把 URL 改成 `mssql+pyodbc://sa:密码@localhost:1433/aimd?...`。
-- 验证是否连通：`SELECT DB_NAME()` 应返回 `aimd`，表 `diagnoses` 由程序自动创建，也可直接用 SSMS 打开查看。
-
-> ⚠️ **连接串里的 SERVER 必须写 `localhost` 或 `.`**，写成 `127.0.0.1` 会报 `不能产生 SSPI 上下文 (-2146893040)`——这是 SPN 解析问题，不是密码错。
+- 数据文件存放在 `backend/data/app.db`（相对路径基于后端工作目录），无需额外配置。
+- 想查看数据，可用任意 SQLite 客户端（如 DB Browser for SQLite）打开该文件，表 `diagnoses` 由程序自动创建。
+- 想改存放位置，设置环境变量 `DATABASE_URL`，例如 `DATABASE_URL=sqlite:////absolute/path/app.db`。
 
 ### 环境变量
 
@@ -265,7 +255,7 @@ mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_conne
 | `LLM_MODEL` | 模型标识，对应契约 `meta.model` | 是 |
 | `LLM_JSON_MODE` | 端点不认 `response_format` 时设 `false`，改由提示词约束 JSON | 否 |
 | `LLM_TIMEOUT_SECONDS` | 调用超时，默认 30 | 否 |
-| `DATABASE_URL` | 默认指向本机 SQL Server 的 `aimd` 库；改 `sqlite:///./data/app.db` 可切回 SQLite | 否 |
+| `DATABASE_URL` | SQLite 文件路径，默认 `sqlite:///./data/app.db` | 否 |
 
 > 后端未配置 `LLM_API_KEY` 时应以「假数据模式」启动，直接返回契约中的示例响应——这保证前端同学不必等 AI 侧完成就能开发。
 >
@@ -275,18 +265,13 @@ mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_conne
 
 ```bash
 # 在仓库根目录，先装好后端依赖并激活虚拟环境
-# 不需要 pyodbc —— 测试固定走 SQLite，这也是 CI 用的同一条命令
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
-# 默认走 SQLite，无需 SQL Server（CI 与新成员用这条）
+# 测试固定走 SQLite，无需任何数据库服务
 pytest
-
-# 想验证 SQL Server 方言：先装驱动，再覆盖连接串
-pip install -r backend/requirements-mssql.txt
-DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes" pytest
 ```
 
-`tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。同一套用例在两种数据库方言下都应通过（假数据模式下 14 passed / 1 skipped，全对分支的用例待真链路接入后启用）。
+`tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。（假数据模式下 14 passed / 1 skipped，全对分支的用例待真链路接入后启用。）
 
 ### 持续集成
 
@@ -294,7 +279,7 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 
 | job | 检查项名称 | 内容 | 失败含义 |
 | --- | --- | --- | --- |
-| `backend` | `backend / py3.11`、`backend / py3.12` | 装 `requirements.txt` + `requirements-dev.txt`（不装 pyodbc），跑 `pytest` | 契约被改动或接口坏了 |
+| `backend` | `backend / py3.11`、`backend / py3.12` | 装 `requirements.txt` + `requirements-dev.txt`，跑 `pytest` | 契约被改动或接口坏了 |
 | `frontend` | `frontend / build` | `npm ci` + `npm run build` | 某个 `.vue` 编译不过，或依赖没锁住 |
 
 > 分支保护里要勾的正是这三个名字（它们由矩阵展开而来，不是 job 名 `backend`）。
@@ -431,7 +416,7 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 | 4 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
 | 5 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI 与依赖拆分（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）。
 
 ---
 
