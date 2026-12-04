@@ -10,6 +10,14 @@ from fastapi.responses import JSONResponse
 logger = logging.getLogger(__name__)
 
 
+class PipelineNotReadyError(RuntimeError):
+    """已配置模型密钥，但真实诊断链路还没接入。
+
+    这种情况下必须明确失败：宁可返回 501，也不能把契约示例数据当成
+    真实诊断结果返回——那会让「有没有配 Key」看起来像「链路有没有通」。
+    """
+
+
 def error_body(request_id: str, code: str, message: str, retryable: bool) -> dict:
     return {
         "request_id": request_id,
@@ -55,6 +63,23 @@ async def validation_exception_handler(
     return JSONResponse(
         status_code=400,
         content=error_body(request_id, "INVALID_REQUEST", detail, False),
+    )
+
+
+async def pipeline_not_ready_handler(
+    request: Request, exc: PipelineNotReadyError
+) -> JSONResponse:
+    """501：配了密钥但链路没接。前端应按「不可重试」处理，别让用户反复点。"""
+    logger.warning("诊断链路未接入，已拒绝请求: %s %s", request.method, request.url.path)
+    request_id = await _peek_request_id(request)
+    return JSONResponse(
+        status_code=501,
+        content=error_body(
+            request_id,
+            "PIPELINE_NOT_READY",
+            "服务已配置模型密钥，但真实诊断链路尚未接入；请改用假数据模式联调。",
+            False,
+        ),
     )
 
 

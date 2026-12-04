@@ -17,9 +17,9 @@ def create_diagnosis(req: DiagnoseRequest) -> DiagnoseResponse:
     settings = get_settings()
     cached = db.find_by_request_id(req.request_id, settings.idempotency_ttl_seconds)
     if cached:
-        payload = dict(cached)
-        payload["meta"] = {**payload["meta"], "fake_mode": settings.use_fake_data}
-        return DiagnoseResponse(**payload)
+        # 不覆盖 meta.fake_mode：它记录的是这条结果「生产时」的来源，
+        # 不是「现在」有没有配密钥。覆盖它会让演示数据假装成真实结果。
+        return DiagnoseResponse(**cached)
 
     result = diagnosis_service.diagnose(req)
     db.save_diagnosis(result.model_dump(), req.question.text, req.student_answer.text)

@@ -9,7 +9,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import diagnose, health, history
 from app.core.config import get_settings
-from app.core.errors import unhandled_exception_handler, validation_exception_handler
+from app.core.errors import (
+    PipelineNotReadyError,
+    pipeline_not_ready_handler,
+    unhandled_exception_handler,
+    validation_exception_handler,
+)
 from app.models import db
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -25,7 +30,11 @@ async def lifespan(app: FastAPI):
             "未配置 LLM_API_KEY，服务以【假数据模式】启动：诊断结果固定为契约示例，仅供联调。"
         )
     else:
-        logger.info("模型 %s 已配置，诊断链路仍需在 services/diagnosis.py 接入。", settings.llm_model)
+        logger.warning(
+            "模型 %s 已配置，但真实链路尚未接入（PIPELINE_READY=False）："
+            "诊断接口将返回 501 PIPELINE_NOT_READY，而不是演示数据。",
+            settings.llm_model,
+        )
     yield
 
 
@@ -46,6 +55,7 @@ app.add_middleware(
 )
 
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
+app.add_exception_handler(PipelineNotReadyError, pipeline_not_ready_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
 app.include_router(health.router, prefix="/api")
