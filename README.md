@@ -273,8 +273,8 @@ cd ai-mistake-diagnoser
 
 | 成员 | GitHub | 角色 | 主要职责 |
 | --- | --- | --- | --- |
-| 陈慧祺 | [@Nothing-mash](https://github.com/Nothing-mash) | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
-| 王成媛 | [@Wcyy1031](https://github.com/Wcyy1031) | 后端 | Web 服务、题库存储与接口、联调部署；异常与超时容错 |
+| 陈慧祺 | [@Nothing-mash](https://github.com/Nothing-mash) | 后端 | Web 服务、题库存储与接口、联调部署；异常与超时容错 |
+| 王成媛 | [@Wcyy1031](https://github.com/Wcyy1031) | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
 | 李奕欣 | [@lvyixi1110](https://github.com/lvyixi1110) | 前端 + 测试 | 录入与报告页面；编写用例、交叉测试、汇总数据与文档 |
 
 > 需要他人配合的事项，请在 Issue 或 PR 中直接 `@` 对应成员，而不是只写角色或姓名，确保对方能收到通知。
