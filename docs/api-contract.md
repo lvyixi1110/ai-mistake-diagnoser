@@ -206,4 +206,4 @@
 | 2 | 知识点词表文件（`docs/knowledge-points.md`）尚未建立 | `knowledge_points[].code` 合法性 |
 | 3 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
 
-**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite，`backend/data/app.db`）。
+**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQL Server `aimd` 库，Windows 身份验证；单测走 SQLite）。

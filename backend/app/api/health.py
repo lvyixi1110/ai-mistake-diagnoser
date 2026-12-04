@@ -13,4 +13,5 @@ def health() -> dict:
         "fake_mode": settings.use_fake_data,
         "model": settings.llm_model,
         "prompt_version": settings.prompt_version,
+        "db_backend": settings.db_backend,
     }
