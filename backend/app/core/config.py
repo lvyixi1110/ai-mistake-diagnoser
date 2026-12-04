@@ -24,10 +24,13 @@ class Settings(BaseSettings):
         extra="ignore",
     )
 
-    # 大模型
+    # 大模型：三个变量填上就切到真实链路，缺一个都会在请求时给出明确报错
     llm_api_key: str = ""
+    llm_base_url: str = ""
     llm_model: str = "stub"
     llm_timeout_seconds: int = 30
+    # 部分 OpenAI 兼容端点不认 response_format，关掉后由提示词约束 JSON
+    llm_json_mode: bool = True
     prompt_version: str = "v0.1.0"
 
     # 存储：mssql+pyodbc://... 或 sqlite:///./data/app.db

@@ -12,6 +12,7 @@ import uuid
 
 import pytest
 
+from ai.errors import LLMConfigError
 from app.core.config import get_settings
 from app.core.errors import PipelineNotReadyError
 from app.schemas.diagnosis import DiagnoseRequest
@@ -150,14 +151,23 @@ def test_correct_solution_reports_no_error(client):
     assert verdict["error_type"] is None
 
 
-def test_pipeline_not_ready_refuses_demo_fallback(monkeypatch):
-    """配了密钥但链路没接时，必须抛错，绝不能落回演示数据。"""
+def test_configured_key_never_falls_back_to_demo(monkeypatch):
+    """配了密钥就走真实链路：配置不全时抛错，绝不能落回演示数据。
+
+    M2 接通后 `PIPELINE_READY=True`，501 分支不会再被走到；
+    这里锁住的是更根本的一条约束——只要有密钥，就绝不许返回演示结果。
+    """
 
     class _Configured:
         use_fake_data = False
+        llm_api_key = "k"
+        llm_base_url = ""
+        llm_model = ""
+        llm_timeout_seconds = 30
+        llm_json_mode = True
 
     monkeypatch.setattr(diagnosis_service, "get_settings", lambda: _Configured())
-    with pytest.raises(PipelineNotReadyError):
+    with pytest.raises(LLMConfigError):
         diagnosis_service._run_pipeline(DiagnoseRequest(**payload()))
 
 
