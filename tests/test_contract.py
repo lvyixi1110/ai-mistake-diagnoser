@@ -2,9 +2,20 @@
 
 这些用例的作用是「锁住」契约——改动响应结构时会先在这里失败，
 提醒作者同步修改文档与前端。
+
+注意：断言只描述**契约允许的形状与内部一致性**，不断言具体诊断内容。
+早期版本断言了「第 3 步必错」这类演示数据里的具体值，结果真链路一接就红，
+而红的原因不是回归、是测试自己写错了。
 """
 
 import uuid
+
+import pytest
+
+from app.core.config import get_settings
+from app.core.errors import PipelineNotReadyError
+from app.schemas.diagnosis import DiagnoseRequest
+from app.services import diagnosis as diagnosis_service
 
 VALID_ERROR_TYPES = {
     "concept_confusion",
@@ -14,12 +25,27 @@ VALID_ERROR_TYPES = {
     "misreading",
 }
 
+DEMO_QUESTION = "求函数 f(x)=x^3-3x^2+2 在区间 [-1,4] 上的最大值与最小值。"
+DEMO_WRONG_ANSWER = (
+    "f'(x)=3x^2-6x，令 f'(x)=0 得 x=0 或 x=2。"
+    "f(0)=2，f(2)=-2，所以最大值是 2，最小值是 -2。"
+)
+
+requires_fake_mode = pytest.mark.skipif(
+    not get_settings().use_fake_data,
+    reason="演示数据只在假数据模式下返回",
+)
+requires_real_pipeline = pytest.mark.skipif(
+    get_settings().use_fake_data,
+    reason="全对分支需要真实链路判定，假数据模式固定返回错解结论",
+)
+
 
 def payload(**overrides):
     body = {
         "request_id": str(uuid.uuid4()),
-        "question": {"text": "求 f(x)=x^3-3x 在 [-2,2] 上的最值。", "subject": "math"},
-        "student_answer": {"text": "求导后代入驻点，得最大值 2、最小值 -2。"},
+        "question": {"text": DEMO_QUESTION, "subject": "math"},
+        "student_answer": {"text": DEMO_WRONG_ANSWER},
         "options": {"need_similar_questions": True, "similar_count": 3},
     }
     body.update(overrides)
@@ -29,7 +55,10 @@ def payload(**overrides):
 def test_health(client):
     res = client.get("/api/health")
     assert res.status_code == 200
-    assert res.json()["status"] == "ok"
+    body = res.json()
+    assert body["status"] == "ok"
+    assert isinstance(body["pipeline_ready"], bool)
+    assert isinstance(body["fake_mode"], bool)
 
 
 def test_diagnose_response_matches_contract(client):
@@ -49,16 +78,102 @@ def test_diagnose_response_matches_contract(client):
         assert key in body, f"响应缺少契约字段 {key}"
 
     verdict = body["verdict"]
-    assert verdict["error_type"] in VALID_ERROR_TYPES
-    assert isinstance(verdict["error_step_no"], int)
+    assert isinstance(verdict["is_correct"], bool)
     assert isinstance(verdict["secondary_types"], list)
+    assert verdict["summary"]
 
+    # 约定：全对时 error_step_no / error_type 为 null；判错时两者必须同时有值
+    if verdict["error_step_no"] is None:
+        assert verdict["error_type"] is None, "error_step_no 为 null 时 error_type 也必须为 null"
+    else:
+        assert isinstance(verdict["error_step_no"], int) and verdict["error_step_no"] >= 1
+        assert verdict["error_type"] in VALID_ERROR_TYPES
+
+    # 全对时 steps 允许为空：契约只要求「至少包含首个出错步骤」，没有错就没有必填的步骤。
+    # 这里不能无条件断言非空，否则真链路判出一道全对的题就会红，而原因是测试写错了。
+    if verdict["error_step_no"] is not None:
+        assert body["steps"], "判错时 steps 不能为空：契约要求至少包含首个出错步骤"
     for step in body["steps"]:
         assert step["status"] in {"ok", "error", "uncertain"}
 
     assert len(body["knowledge_points"]) <= 3, "知识点最多 3 个（Top-3 指标口径）"
     assert all(kp["code"] for kp in body["knowledge_points"])
     assert all(q["answer_available"] is False for q in body["similar_questions"])
+
+    # meta 只用于调试，但 fake_mode 必须如实反映来源——它决定前端是否挂黄条
+    assert isinstance(body["meta"]["fake_mode"], bool)
+
+
+def test_error_step_is_marked_in_steps(client):
+    """首个出错步骤必须出现在 steps 里，并且被标记为 error。"""
+    body = client.post("/api/diagnose", json=payload()).json()
+    error_step_no = body["verdict"]["error_step_no"]
+    if error_step_no is None:
+        pytest.skip("本条判为全对，无出错步骤可校验")
+
+    matched = [s for s in body["steps"] if s["step_no"] == error_step_no]
+    assert matched, f"steps 里没有 error_step_no={error_step_no} 对应的步骤"
+    assert matched[0]["status"] == "error", "首个出错步骤在 steps 里的 status 必须是 error"
+
+
+def test_knowledge_points_sorted_by_confidence(client):
+    points = client.post("/api/diagnose", json=payload()).json()["knowledge_points"]
+    confidences = [kp["confidence"] for kp in points]
+    assert confidences == sorted(confidences, reverse=True), "知识点须按 confidence 降序"
+
+
+@requires_fake_mode
+def test_demo_result_is_labeled_fake(client):
+    """演示数据必须自带 fake_mode=true。
+
+    这是防「配了密钥就把演示数据当真结果」的护栏：一旦这条红了，
+    说明有人把 fake_mode 绑回了「有没有 LLM_API_KEY」。
+    """
+    body = client.post("/api/diagnose", json=payload()).json()
+    assert body["meta"]["fake_mode"] is True, "演示数据必须以 fake_mode=true 返回"
+
+
+@requires_real_pipeline
+def test_correct_solution_reports_no_error(client):
+    """全对分支：is_correct=true，且没有出错步骤。"""
+    res = client.post(
+        "/api/diagnose",
+        json=payload(
+            student_answer={
+                "text": "f'(x)=3x^2-6x，令 f'(x)=0 得 x=0 或 x=2。"
+                "比较驻点与端点：f(0)=2，f(2)=-2，f(-1)=-2，f(4)=18，"
+                "故最大值 18，最小值 -2。"
+            }
+        ),
+    )
+    assert res.status_code == 200
+    verdict = res.json()["verdict"]
+    assert verdict["is_correct"] is True
+    assert verdict["error_step_no"] is None
+    assert verdict["error_type"] is None
+
+
+def test_pipeline_not_ready_refuses_demo_fallback(monkeypatch):
+    """配了密钥但链路没接时，必须抛错，绝不能落回演示数据。"""
+
+    class _Configured:
+        use_fake_data = False
+
+    monkeypatch.setattr(diagnosis_service, "get_settings", lambda: _Configured())
+    with pytest.raises(PipelineNotReadyError):
+        diagnosis_service._run_pipeline(DiagnoseRequest(**payload()))
+
+
+def test_pipeline_not_ready_maps_to_501(client, monkeypatch):
+    def boom(_req):
+        raise PipelineNotReadyError("链路未接入")
+
+    monkeypatch.setattr(diagnosis_service, "diagnose", boom)
+    res = client.post("/api/diagnose", json=payload())
+    assert res.status_code == 501
+    body = res.json()
+    assert body["error"]["code"] == "PIPELINE_NOT_READY"
+    assert body["error"]["retryable"] is False
 
 
 def test_similar_count_is_respected(client):

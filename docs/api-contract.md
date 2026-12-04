@@ -42,12 +42,12 @@
 {
   "request_id": "3f2a9c1e-8b44-4a5f-9d21-6c0e7b1a5d33",
   "question": {
-    "text": "求函数 f(x)=x^3-3x 在区间 [-2,2] 上的最大值与最小值。",
+    "text": "求函数 f(x)=x^3-3x^2+2 在区间 [-1,4] 上的最大值与最小值。",
     "subject": "math",
     "source": "user_input"
   },
   "student_answer": {
-    "text": "f'(x)=3x^2-3，令 f'(x)=0 得 x=±1。f(1)=1-3=-2，f(-1)=-1+3=2。所以最大值是 2，最小值是 -2。",
+    "text": "f'(x)=3x^2-6x，令 f'(x)=0 得 x=0 或 x=2。f(0)=2，f(2)=-2，所以最大值是 2，最小值是 -2。",
     "final_answer": "最大值 2，最小值 -2"
   },
   "options": {
@@ -78,25 +78,33 @@
     "is_correct": false,
     "error_step_no": 3,
     "error_type": "logic_gap",
-    "secondary_types": ["concept_confusion"],
-    "summary": "前两步求导与驻点计算正确，第 3 步只代入了两个驻点，漏掉区间端点，导致最值判断失效。"
+    "secondary_types": [],
+    "summary": "前两步求导与驻点计算正确，第 3 步只比较了两个驻点、漏掉端点 x=4，最大值被算成 2（实际为 18）。"
   },
   "steps": [
     {
       "step_no": 1,
-      "student_step": "f'(x)=3x^2-3",
-      "correct_step": "f'(x)=3x^2-3",
+      "student_step": "f'(x)=3x^2-6x",
+      "correct_step": "f'(x)=3x^2-6x",
       "status": "ok",
       "difference": null,
       "comment": "求导正确。"
     },
     {
+      "step_no": 2,
+      "student_step": "令 f'(x)=0，得 x=0 或 x=2（均在 [-1,4] 内）",
+      "correct_step": "令 f'(x)=0，得 x=0 或 x=2（均在 [-1,4] 内）",
+      "status": "ok",
+      "difference": null,
+      "comment": "驻点求解正确，且确认了两个驻点都落在区间内。"
+    },
+    {
       "step_no": 3,
-      "student_step": "f(1)=-2，f(-1)=2，故最小值 -2",
-      "correct_step": "闭区间上求最值需比较驻点值与端点值：f(1)=-2，f(-1)=2，f(2)=2，f(-2)=-2",
+      "student_step": "f(0)=2，f(2)=-2，故最大值 2、最小值 -2",
+      "correct_step": "闭区间上求最值需比较驻点与端点：f(0)=2，f(2)=-2，f(-1)=-2，f(4)=18",
       "status": "error",
-      "difference": "漏掉了区间端点 x=±2 处的函数值，只比较了驻点。",
-      "comment": "连续函数在闭区间上的最值一定在驻点或端点处取得，这里属于分类讨论不完整。"
+      "difference": "漏掉区间端点 x=4 处的函数值 f(4)=18，只比较了两个驻点。",
+      "comment": "连续函数在闭区间上的最值一定在驻点或端点处取得，本题最大值在端点 x=4 取到。"
     }
   ],
   "knowledge_points": [
@@ -116,7 +124,8 @@
     "latency_ms": 6120,
     "rag_hit_count": 4,
     "prompt_version": "v0.1.0",
-    "created_at": "2026-12-04T10:21:33+08:00"
+    "created_at": "2026-12-04T10:21:33+08:00",
+    "fake_mode": false
   }
 }
 ```
@@ -130,13 +139,16 @@
 | `verdict.error_type` | enum \| null | 是 | 见第 2 节；全对时为 `null` |
 | `verdict.secondary_types` | enum[] | 是 | 次要错因，可为空数组 |
 | `verdict.summary` | string | 是 | 一句话结论，≤120 字 |
-| `steps[]` | object[] | 是 | 分步对照，至少包含首个出错步骤 |
+| `steps[]` | object[] | 是 | 分步对照。判错时**至少包含首个出错步骤**；判为全对时可为空数组 |
 | `steps[].status` | enum | 是 | `ok` / `error` / `uncertain` |
 | `steps[].difference` | string \| null | 是 | `status=ok` 时为 `null` |
 | `knowledge_points[]` | object[] | 是 | 按 `confidence` 降序，**最多 3 个**（对应 Top-3 命中率指标） |
 | `knowledge_points[].role` | enum | 是 | `primary` / `secondary` |
 | `similar_questions[]` | object[] | 是 | 数量 = 请求的 `similar_count`；不足时返回实际数量 |
 | `meta` | object | 是 | 调试信息，前端**不得**依赖其内容做业务判断 |
+| `meta.fake_mode` | bool | 是 | 本条结果是否由演示数据生成。`true` 时前端**必须**挂「假数据模式」提示条；该字段由结果来源决定，与「当前有没有配密钥」无关 |
+
+> 上面示例里 `meta.fake_mode` 写的是 `false`：这份示例描述的是**真实链路**的响应形态（`model`、`latency_ms` 都有实际值）。演示模式下该字段恒为 `true`，前端据此挂黄条。换句话说，它回答的是「这条结果从哪来」，不是「服务此刻配没配密钥」。
 
 #### 设计约束（AI 侧必须遵守）
 
@@ -168,6 +180,7 @@
 | 429 | `RATE_LIMITED` | 触发限流 | true |
 | 500 | `LLM_ERROR` | 模型调用失败 | true |
 | 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
+| 501 | `PIPELINE_NOT_READY` | 已配置模型密钥，但真实诊断链路尚未接入（骨架阶段专有：宁可失败，不把演示数据当结果返回） | false |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
 | 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
 

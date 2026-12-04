@@ -46,9 +46,9 @@ function stopTimer() {
 }
 
 function fillSample() {
-  form.question = '求函数 f(x)=x^3-3x 在区间 [-2,2] 上的最大值与最小值。'
+  form.question = '求函数 f(x)=x^3-3x^2+2 在区间 [-1,4] 上的最大值与最小值。'
   form.answer =
-    "f'(x)=3x^2-3，令 f'(x)=0 得 x=±1。f(1)=1-3=-2，f(-1)=-1+3=2。所以最大值是 2，最小值是 -2。"
+    "f'(x)=3x^2-6x，令 f'(x)=0 得 x=0 或 x=2。f(0)=2，f(2)=-2，所以最大值是 2，最小值是 -2。"
   error.value = null
 }
 

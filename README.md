@@ -258,6 +258,8 @@ mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_conne
 | `DATABASE_URL` | 默认指向本机 SQL Server 的 `aimd` 库；改 `sqlite:///./data/app.db` 可切回 SQLite | 否 |
 
 > 后端未配置 `LLM_API_KEY` 时应以「假数据模式」启动，直接返回契约中的示例响应——这保证前端同学不必等 AI 侧完成就能开发。
+>
+> 反向的护栏同样重要：**配了 Key 但链路尚未接入时，接口返回 `501 PIPELINE_NOT_READY`，而不是演示数据。** `meta.fake_mode` 由结果来源决定，不由「有没有配密钥」决定——否则填上 Key 的瞬间，假数据就会披着真结果的外衣进验收。
 
 ### 运行测试
 
@@ -272,7 +274,7 @@ pytest
 DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes" pytest
 ```
 
-`tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。同一套用例在两种数据库方言下都应通过（已完成 9 / 9）。
+`tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。同一套用例在两种数据库方言下都应通过（假数据模式下 14 passed / 1 skipped，全对分支的用例待真链路接入后启用）。
 
 ## 11. 开发计划
 

@@ -118,11 +118,13 @@ def connect(database: str | None = None) -> Iterator[Any]:
 
 def _ensure_database() -> None:
     """SQL Server 上库不存在时自动建库，省掉手工 CREATE DATABASE。"""
-    import pyodbc
-
     settings = get_settings()
+    # 先判后端再 import：import pyodbc 放在这份判断之前，会让「只想跑 SQLite 单测」
+    # 的机器（以及没装 unixodbc 的 Linux CI）在 import 阶段就崩掉。
     if settings.db_backend != "mssql":
         return
+
+    import pyodbc
 
     name = settings.mssql_config()["database"]
     conn = pyodbc.connect(_mssql_connect_string("master"), timeout=10, autocommit=True)
