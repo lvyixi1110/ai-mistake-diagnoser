@@ -597,6 +597,12 @@ textarea {
   font-size: 13px;
 }
 
+.stat-sub {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
 .chip-row {
   display: flex;
   flex-wrap: wrap;

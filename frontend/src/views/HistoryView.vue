@@ -6,16 +6,25 @@
  * 契约 §4 把这两个接口标为「待细化」，字段以实际返回为准（client.js 已封装）。
  */
 import { computed, onMounted, ref } from 'vue'
-import { RouterLink } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
 import { ApiError, deleteHistory, getSummary, listHistory } from '../api/client'
 import { errorTypeLabel } from '../constants/diagnosis'
 import { formatTime } from '../utils/format'
 
 const PAGE_SIZE = 10
 
+const route = useRoute()
+const router = useRouter()
+
+// 页码放在 URL 上：刷新能保持分页，从详情页回来也能回到原来那页
+function pageFromQuery() {
+  const n = Number(route.query.page)
+  return Number.isInteger(n) && n >= 1 ? n : 1
+}
+
 const items = ref([])
 const total = ref(0)
-const page = ref(1)
+const page = ref(pageFromQuery())
 const summary = ref(null)
 const loading = ref(true)
 const removing = ref('')
@@ -32,17 +41,27 @@ const errorDistribution = computed(() => {
 })
 const topPoints = computed(() => (summary.value && summary.value.top_knowledge_points) || [])
 
+// summary.total 统计的是全部未删除记录（做对的也在），而错因分布只算 error_type 非空的。
+// 两个数不能混着展示，否则真链路一上线就会出现「累计错题 10、分布加起来 7」。
+const wrongCount = computed(() => errorDistribution.value.reduce((s, d) => s + d.count, 0))
+const correctCount = computed(() =>
+  Math.max(0, (summary.value ? summary.value.total : 0) - wrongCount.value),
+)
+
 async function load() {
   loading.value = true
   error.value = null
   try {
-    const [list, stats] = await Promise.all([
-      listHistory(page.value, PAGE_SIZE),
-      getSummary(),
-    ])
+    let list = await listHistory(page.value, PAGE_SIZE)
+    // 页码越界（删掉了最后一页的唯一一条，或直接访问 ?page=99）→ 退到最后一页
+    while (!list.items.length && page.value > 1 && list.total > 0) {
+      page.value -= 1
+      router.replace({ query: { ...route.query, page: String(page.value) } })
+      list = await listHistory(page.value, PAGE_SIZE)
+    }
     items.value = list.items || []
     total.value = list.total || 0
-    summary.value = stats
+    summary.value = await getSummary()
   } catch (e) {
     error.value =
       e instanceof ApiError ? e : new ApiError('UNKNOWN', '加载失败，请稍后重试。', true)
@@ -54,6 +73,7 @@ async function load() {
 async function go(nextPage) {
   if (nextPage < 1 || nextPage > totalPages.value || loading.value) return
   page.value = nextPage
+  router.replace({ query: { ...route.query, page: String(nextPage) } })
   await load()
 }
 
@@ -66,8 +86,7 @@ async function remove(item) {
   removing.value = item.diagnosis_id
   try {
     await deleteHistory(item.diagnosis_id)
-    // 删掉当前页最后一条时往前翻一页，避免停在空页
-    if (items.value.length === 1 && page.value > 1) page.value -= 1
+    // 删掉当前页最后一条时，load() 里的越界回退会自动往前翻页并同步 URL
     await load()
   } catch (e) {
     error.value =
@@ -105,7 +124,8 @@ onMounted(load)
       <div class="stat-grid">
         <div class="stat">
           <div class="stat-value">{{ summary.total }}</div>
-          <div class="stat-label">累计错题</div>
+          <div class="stat-label">累计诊断</div>
+          <div class="stat-sub">错解 {{ wrongCount }} · 判对 {{ correctCount }}</div>
         </div>
         <div class="stat stat-wide">
           <div class="stat-label">错因分布</div>
@@ -154,7 +174,7 @@ onMounted(load)
           </div>
           <div class="record-actions">
             <RouterLink
-              :to="`/history/${item.diagnosis_id}`"
+              :to="{ path: `/history/${item.diagnosis_id}`, query: page > 1 ? { page: String(page) } : {} }"
               class="btn btn-ghost btn-sm"
               style="text-decoration: none"
             >
@@ -180,7 +200,7 @@ onMounted(load)
         </RouterLink>
       </div>
 
-      <div v-if="!loading && total > 0" class="pager">
+      <div v-if="!loading && totalPages > 1" class="pager">
         <button class="btn btn-ghost btn-sm" type="button" :disabled="page <= 1" @click="go(page - 1)">
           上一页
         </button>
