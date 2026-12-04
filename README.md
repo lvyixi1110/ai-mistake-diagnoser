@@ -8,7 +8,7 @@
 | --- | --- |
 | 地址 | https://github.com/lvyixi1110/ai-mistake-diagnoser |
 | 可见性 | 公开（public）—— 任何人可阅读、Fork、提 Issue；写入权限仅限团队成员 |
-| 协作者 | @nothing（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
+| 协作者 | @Nothing-mash（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
 | 默认分支 | `main`（受保护，仅接受 PR 合并） |
 
 ---
@@ -273,7 +273,7 @@ cd ai-mistake-diagnoser
 
 | 成员 | GitHub | 角色 | 主要职责 |
 | --- | --- | --- | --- |
-| 陈慧祺 | [@nothing](https://github.com/nothing) | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
+| 陈慧祺 | [@Nothing-mash](https://github.com/Nothing-mash) | AI 核心 | CoT 提示词、错因诊断、知识点标签、RAG；Python 封装 API；主导评测 |
 | 王成媛 | [@Wcyy1031](https://github.com/Wcyy1031) | 后端 | Web 服务、题库存储与接口、联调部署；异常与超时容错 |
 | 李奕欣 | [@lvyixi1110](https://github.com/lvyixi1110) | 前端 + 测试 | 录入与报告页面；编写用例、交叉测试、汇总数据与文档 |
 
