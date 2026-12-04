@@ -7,7 +7,7 @@
 
 | 项 | 约定 |
 | --- | --- |
-| Base URL | 待定（本地开发建议 `http://127.0.0.1:8000`） |
+| Base URL | 本地 `http://127.0.0.1:8000`（前端开发期经 Vite 代理访问 `/api`，无需跨域配置） |
 | 传输 | HTTPS（生产）/ HTTP（本地），`Content-Type: application/json; charset=utf-8` |
 | 字符集 | UTF-8，请求与响应均为 JSON |
 | 鉴权 | 一期无账号体系，**不做鉴权**；预留 `X-Client-Id` 头以便后续限流 |
@@ -200,8 +200,8 @@
 
 | # | 待定内容 | 影响 |
 | --- | --- | --- |
-| 1 | Base URL 与端口约定 | 联调 |
-| 2 | 模型服务商与版本（`meta.model`） | AI 侧、成本 |
-| 3 | 知识点词表文件（`docs/knowledge-points.md`）尚未建立 | `knowledge_points[].code` 合法性 |
-| 4 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
-| 5 | 错题存储采用 SQLite 还是其他方案 | `history` 系列接口 |
+| 1 | 模型服务商与版本（`meta.model`） | AI 侧、成本 |
+| 2 | 知识点词表文件（`docs/knowledge-points.md`）尚未建立 | `knowledge_points[].code` 合法性 |
+| 3 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+
+**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite，`backend/data/app.db`）。

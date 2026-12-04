@@ -100,6 +100,17 @@
 
 > 具体模型选型、提示词工程细节与检索方案见 `docs/`（**待补充**）。
 
+### 技术栈（已定稿）
+
+| 层 | 选型 | 版本建议 | 选择理由 |
+| --- | --- | --- | --- |
+| 后端 | **FastAPI** | Python 3.11+ / FastAPI 0.115+ | 原生 `async`，LLM 调用是长耗时 IO，异步避免阻塞；Pydantic 入参校验可直接落地契约里的字段约束 |
+| 前端 | **Vue 3** + Vite | Vue 3.4+ / Vite 5+ | 组合式 API 适合报告页这类数据驱动的多模块渲染；Vite 启动快，开发期热更新体验好 |
+| 存储 | **SQLite** | 内置 | 一期单机使用，零部署零运维；错题数据量级（个人使用）远未到需要独立数据库的程度 |
+| 服务通信 | REST / JSON | — | 见 [`docs/api-contract.md`](docs/api-contract.md) |
+
+> 决策记录见 Issue [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)。SQLite 若要升级为 PostgreSQL，只影响 `backend` 的数据访问层，接口契约不变。
+
 ## 6. 范围边界
 
 **本期做：**
@@ -141,7 +152,7 @@
 
 ## 9. 目录结构
 
-> ⚠️ 技术栈尚未在立项书中确定，以下为**建议结构**，待技术选型评审后确认。
+> ✅ 技术栈已定：FastAPI + Vue 3 + SQLite（见 [第 5 节](#技术栈已定稿)）。
 
 ```
 ai-mistake-diagnoser/
@@ -149,9 +160,25 @@ ai-mistake-diagnoser/
 ├── .github/               # Issue / PR 模板
 ├── docs/                  # 立项书、接口契约、标注规范、评测报告
 │   └── api-contract.md    # 诊断服务接口契约（v0.1 草案）
-├── backend/               # Web 服务、题库存储与接口、异常与超时容错
+├── backend/               # FastAPI 服务
+│   ├── app/
+│   │   ├── main.py        # 应用入口、路由注册
+│   │   ├── api/           # 路由层（diagnose / history / health）
+│   │   ├── core/          # 配置、日志、异常处理
+│   │   ├── models/        # SQLAlchemy 模型与 SQLite 建表
+│   │   └── services/      # 业务逻辑（含对 ai/ 的调用封装）
+│   ├── data/              # SQLite 文件与题库（不入库）
+│   └── requirements.txt
 ├── ai/                    # CoT 提示词、错因诊断、知识点标签、RAG 检索
-├── frontend/              # 题目录入页、诊断报告页
+│   ├── prompts/           # 版本化提示词
+│   ├── pipeline/          # 诊断链路
+│   └── rag/               # 检索与词表
+├── frontend/              # Vue 3 + Vite
+│   ├── src/
+│   │   ├── views/         # 录入页、报告页
+│   │   ├── components/    # 分步对照、知识点标签、相似题卡片
+│   │   └── api/           # 契约封装的请求层
+│   └── package.json
 ├── data/
 │   ├── raw/               # 原始题目与错解（不入版本库）
 │   ├── labeled/           # 人工标注的错因与知识点
@@ -164,24 +191,55 @@ ai-mistake-diagnoser/
 
 ## 10. 本地运行
 
-**待补充。** 技术栈与部署方式确定后在此补齐，预计包含：
+### 环境要求
+
+| 依赖 | 版本 |
+| --- | --- |
+| Python | 3.11 及以上 |
+| Node.js | 18 及以上（含 npm） |
+| SQLite | Python 内置，无需单独安装 |
+
+### 后端
 
 ```bash
-# 占位示例，实际命令待技术选型确定后填写
-git clone <repo-url>
-cd ai-mistake-diagnoser
-# 安装依赖：待补充
-# 配置环境变量（模型 API Key、题库路径等）：待补充
-# 启动服务：待补充
+git clone https://github.com/lvyixi1110/ai-mistake-diagnoser.git
+cd ai-mistake-diagnoser/backend
+
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+
+cp ../.env.example .env          # 填入模型 API Key（.env 已在 .gitignore 中）
+uvicorn app.main:app --reload --port 8000
 ```
 
-需要预先准备的外部依赖（**待补充具体值**）：
+启动后访问 `http://127.0.0.1:8000/api/health`，返回 `{"status":"ok"}` 即正常。
+交互式接口文档：`http://127.0.0.1:8000/docs`（FastAPI 自动生成）。
 
-| 依赖项 | 说明 |
-| --- | --- |
-| 大模型 API | 服务商与模型版本待定 |
-| 私有题库 | 数据来源与初始化方式待定 |
-| 运行时环境 | 语言版本 / Node 或 Python 版本待定 |
+### 前端
+
+```bash
+cd ai-mistake-diagnoser/frontend
+npm install
+npm run dev
+```
+
+访问 `http://127.0.0.1:5173`。开发期 Vite 将 `/api` 代理到后端 `8000` 端口，前端代码里直接写 `/api/diagnose` 即可，无需处理跨域。
+
+### 数据库
+
+SQLite 文件位于 `backend/data/app.db`，**首次启动自动建表**，无需手动初始化。该目录已在 `.gitignore` 中，本地数据不会入库。
+
+### 环境变量
+
+| 变量 | 说明 | 是否必填 |
+| --- | --- | --- |
+| `LLM_API_KEY` | 大模型服务密钥 | 是（接真实模型时） |
+| `LLM_MODEL` | 模型标识，对应契约 `meta.model` | 是 |
+| `LLM_TIMEOUT_SECONDS` | 调用超时，默认 30 | 否 |
+| `DATABASE_URL` | 默认 `sqlite:///./data/app.db` | 否 |
+
+> 后端未配置 `LLM_API_KEY` 时应以「假数据模式」启动，直接返回契约中的示例响应——这保证前端同学不必等 AI 侧完成就能开发。
 
 ## 11. 开发计划
 
@@ -293,15 +351,16 @@ cd ai-mistake-diagnoser
 
 | # | 待补充项 | 影响范围 | 责任方 | Issue |
 | --- | --- | --- | --- | --- |
-| 1 | 技术栈选型（后端框架、前端框架、数据库/存储方案） | 目录结构、本地运行方式 | 全员 | [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1) |
-| 2 | 时间表与里程碑日期（M0–M5） | 开发计划 | @lvyixi1110 | [#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19) |
-| 3 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
-| 4 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
-| 5 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
-| 6 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
-| 7 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
-| 8 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
-| 9 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
+| 1 | 时间表与里程碑日期（M0–M5） | 开发计划 | @lvyixi1110 | [#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19) |
+| 2 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
+| 3 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
+| 4 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
+| 5 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
+| 6 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
+| 7 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
+| 8 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
+
+> ✅ 已闭环：技术栈选型（FastAPI + Vue 3 + SQLite），见 Issue [#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)。
 
 ---
 
