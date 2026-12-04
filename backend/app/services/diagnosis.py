@@ -95,28 +95,21 @@ def new_diagnosis_id() -> str:
 
 
 def _run_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
-    """诊断链路入口：演示数据 / 真实链路 / 明确失败，三选一，不允许第四种。
-
-    判定顺序很重要：**先看有没有密钥，再看链路是否就绪**。
-    反过来写（先判 PIPELINE_READY）会导致 M2 把开关翻成 True 之后，没配 LLM_API_KEY
-    的机器也直接进 _real_pipeline，用空密钥去调模型——报的是模型的鉴权错，
-    而不是「你还没配密钥」。
+    """诊断链路入口：演示数据 / 真实链路，二选一，不允许第三种。
 
     约定：
     - 必须先产出 verdict.error_step_no 与 verdict.error_type，再生成讲解；
     - knowledge_points 的 code 必须来自知识点词表，未命中返回 UNMAPPED。
     """
-    if get_settings().use_fake_data:
-        # 没有密钥 → 演示模式，meta.fake_mode=True，前端会挂黄条提示
-        return _demo_response(req)
-
     if not PIPELINE_READY:
+        if get_settings().use_fake_data:
+            # 没有密钥 → 演示模式，meta.fake_mode=True，前端会挂黄条提示
+            return _demo_response(req)
         # 有密钥但链路没接 → 明确失败。这里绝不能落到 _demo_response，
         # 否则演示数据会带着 fake_mode=False 出街，被当成真实诊断验收。
         raise PipelineNotReadyError(
             "已配置 LLM_API_KEY，但真实诊断链路尚未接入（PIPELINE_READY=False）"
         )
-
     return _real_pipeline(req)
 
 

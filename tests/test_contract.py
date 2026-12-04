@@ -89,10 +89,7 @@ def test_diagnose_response_matches_contract(client):
         assert isinstance(verdict["error_step_no"], int) and verdict["error_step_no"] >= 1
         assert verdict["error_type"] in VALID_ERROR_TYPES
 
-    # 全对时 steps 允许为空：契约只要求「至少包含首个出错步骤」，没有错就没有必填的步骤。
-    # 这里不能无条件断言非空，否则真链路判出一道全对的题就会红，而原因是测试写错了。
-    if verdict["error_step_no"] is not None:
-        assert body["steps"], "判错时 steps 不能为空：契约要求至少包含首个出错步骤"
+    assert body["steps"], "steps 不能为空，契约要求至少包含首个出错步骤"
     for step in body["steps"]:
         assert step["status"] in {"ok", "error", "uncertain"}
 
