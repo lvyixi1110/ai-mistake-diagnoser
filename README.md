@@ -2,7 +2,7 @@
 
 > 输入「原题 + 学生的错解」，由 AI 定位首个思维卡点，输出错因诊断、知识点标签、对照分步解析与同类习题——不止判对错，而是让用户在错题里真正学会。
 
-[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]() [![Visibility](https://img.shields.io/badge/repository-public-brightgreen)]()
+[![Status](https://img.shields.io/badge/status-立项阶段-yellow)]() [![Version](https://img.shields.io/badge/version-v0.1%20(一期)-blue)]() [![Visibility](https://img.shields.io/badge/repository-public-brightgreen)]() [![License](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![CI](https://github.com/lvyixi1110/ai-mistake-diagnoser/actions/workflows/ci.yml/badge.svg)](https://github.com/lvyixi1110/ai-mistake-diagnoser/actions/workflows/ci.yml)
 
 | 仓库信息 | 内容 |
 | --- | --- |
@@ -10,6 +10,7 @@
 | 可见性 | 公开（public）—— 任何人可阅读、Fork、提 Issue；写入权限仅限团队成员 |
 | 协作者 | @Nothing-mash（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
 | 默认分支 | `main`（受保护，仅接受 PR 合并） |
+| 许可证 | [MIT](LICENSE) —— 可自由使用、修改、分发，保留版权声明即可 |
 
 ---
 
@@ -202,10 +203,12 @@ ai-mistake-diagnoser/
 | --- | --- | --- |
 | Python | 3.11 及以上 | |
 | Node.js | 18 及以上（含 npm） | |
-| SQL Server | 2019 / 2022 | 开发与演示使用；**Windows 身份验证即可，无需建账号** |
-| ODBC Driver 18 for SQL Server | 18.x | 随 SQL Server 或 SSMS 一起安装，`pyodbc` 依赖它 |
+| SQL Server | 2019 / 2022 | 开发与演示使用；**Windows 身份验证即可，无需建账号**。仅当 `DATABASE_URL` 指向 mssql 时需要 |
+| ODBC Driver 18 for SQL Server | 18.x | 随 SQL Server 或 SSMS 一起安装，`pyodbc` 依赖它。同上，仅 SQL Server 需要 |
 
-> 只想跑单元测试的话，SQL Server 与 ODBC 驱动都不是必需的——测试固定走 SQLite。
+> 只想跑单元测试的话，SQL Server、ODBC 驱动、`pyodbc` **都不是必需的**——测试固定走 SQLite，
+> 依赖里已经把 `pyodbc` 拆到 `requirements-mssql.txt`，所以 `pip install -r requirements.txt`
+> 在任何机器（含 Linux CI）上都能装上。
 
 ### 后端
 
@@ -216,6 +219,9 @@ cd ai-mistake-diagnoser/backend
 python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+
+# 连 SQL Server 才需要这一行（多装一个 pyodbc）；只用 SQLite 可跳过
+pip install -r requirements-mssql.txt
 
 cp ../.env.example .env          # 填入模型 API Key（.env 已在 .gitignore 中）
 uvicorn app.main:app --reload --port 8000
@@ -265,16 +271,31 @@ mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server&trusted_conne
 
 ```bash
 # 在仓库根目录，先装好后端依赖并激活虚拟环境
+# 不需要 pyodbc —— 测试固定走 SQLite，这也是 CI 用的同一条命令
 pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
 # 默认走 SQLite，无需 SQL Server（CI 与新成员用这条）
 pytest
 
-# 想验证 SQL Server 方言，覆盖连接串即可
+# 想验证 SQL Server 方言：先装驱动，再覆盖连接串
+pip install -r backend/requirements-mssql.txt
 DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+Server&trusted_connection=yes&TrustServerCertificate=yes" pytest
 ```
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。同一套用例在两种数据库方言下都应通过（假数据模式下 14 passed / 1 skipped，全对分支的用例待真链路接入后启用）。
+
+### 持续集成
+
+`.github/workflows/ci.yml` 在每次向 `main` / `dev` 提 PR 时跑两个 job、**共三个检查项**（后端矩阵 2 + 前端 1）：
+
+| job | 检查项名称 | 内容 | 失败含义 |
+| --- | --- | --- | --- |
+| `backend` | `backend / py3.11`、`backend / py3.12` | 装 `requirements.txt` + `requirements-dev.txt`（不装 pyodbc），跑 `pytest` | 契约被改动或接口坏了 |
+| `frontend` | `frontend / build` | `npm ci` + `npm run build` | 某个 `.vue` 编译不过，或依赖没锁住 |
+
+> 分支保护里要勾的正是这三个名字（它们由矩阵展开而来，不是 job 名 `backend`）。
+
+CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信号可信，加 ruff 会在第一天刷一片红、反而没人看。等 M3 联调完再补。
 
 ## 11. 开发计划
 
@@ -405,10 +426,8 @@ DATABASE_URL="mssql+pyodbc://localhost/aimd_test?driver=ODBC+Driver+18+for+SQL+S
 | 3 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
 | 4 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
 | 5 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
-| 6 | 开源许可证类型（仓库已公开，需明确授权范围） | 对外发布、题源引用 | @lvyixi1110 | [#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8) |
-| 7 | 是否启用 CI 与分支保护必过检查 | 协作方式 | @lvyixi1110 | [#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQL Server，测试用 SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI 与依赖拆分（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）。
 
 ---
 
