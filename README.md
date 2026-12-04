@@ -146,7 +146,9 @@
 ```
 ai-mistake-diagnoser/
 ├── README.md
-├── docs/                  # 立项书、接口文档、标注规范、评测报告
+├── .github/               # Issue / PR 模板
+├── docs/                  # 立项书、接口契约、标注规范、评测报告
+│   └── api-contract.md    # 诊断服务接口契约（v0.1 草案）
 ├── backend/               # Web 服务、题库存储与接口、异常与超时容错
 ├── ai/                    # CoT 提示词、错因诊断、知识点标签、RAG 检索
 ├── frontend/              # 题目录入页、诊断报告页
@@ -157,6 +159,8 @@ ai-mistake-diagnoser/
 ├── tests/                 # 单元测试与用例
 └── scripts/               # 评测脚本、数据处理脚本
 ```
+
+> 📄 **接口契约见 [`docs/api-contract.md`](docs/api-contract.md)**。前后端解耦以此为准：前端可先用契约中的示例响应做 Mock，后端可实现返回假数据的版本。
 
 ## 10. 本地运行
 
@@ -212,8 +216,12 @@ cd ai-mistake-diagnoser
 
 1. 从最新 `dev` 切出功能分支。
 2. 本地自测通过后提交，推送到远端。
-3. 发起 PR，填写变更说明与自测结论；**至少 1 名其他成员 Review 通过**后合并。
+3. 发起 PR，套用仓库自带的 PR 模板（变更说明 / 自测结论 / 影响面检查），**至少 1 名其他成员 Review 通过**后合并。
 4. 只允许 Squash Merge，保持 `dev` 历史线性、一次 PR 一条提交。
+
+### 分支保护
+
+`main` 已开启保护：禁止直接推送、禁止强推与删除、合并前需 1 人 approve。所有改动必须经 PR 进入。
 
 ### 代码评审关注点
 

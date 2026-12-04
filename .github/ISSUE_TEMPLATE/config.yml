@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 项目说明文档
+    url: https://github.com/lvyixi1110/ai-mistake-diagnoser#readme
+    about: 先看 README，了解范围边界与协作方式
+  - name: 接口契约
+    url: https://github.com/lvyixi1110/ai-mistake-diagnoser/blob/main/docs/api-contract.md
+    about: 涉及接口字段的讨论，请先对照契约

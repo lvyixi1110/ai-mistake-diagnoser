@@ -1,0 +1,207 @@
+# 诊断服务接口契约（v0.1 草案）
+
+> 状态：**草案，待评审**。定稿前接口可调整，但一旦有分支依赖，变更需走 Issue 讨论。
+> 本契约是前后端解耦的依据：前端可先用本文档中的示例响应做 Mock，后端可实现返回假数据的版本，AI 侧按字段交付。
+
+## 1. 通用约定
+
+| 项 | 约定 |
+| --- | --- |
+| Base URL | 待定（本地开发建议 `http://127.0.0.1:8000`） |
+| 传输 | HTTPS（生产）/ HTTP（本地），`Content-Type: application/json; charset=utf-8` |
+| 字符集 | UTF-8，请求与响应均为 JSON |
+| 鉴权 | 一期无账号体系，**不做鉴权**；预留 `X-Client-Id` 头以便后续限流 |
+| 超时 | 服务端对 LLM 调用设置 30s 超时，超时返回 `504` |
+| 幂等 | 同一 `request_id` 重复提交，服务端应返回同一结果（缓存 10 分钟） |
+
+请求方**必须**携带 `request_id`（UUID v4），用于日志追踪与重试去重。
+
+## 2. 错因枚举（唯一权威定义）
+
+错因只允许以下五个值，**不允许新增**。新增类别需提 Issue 并同步修改本文档与标注规范。
+
+| `error_type` | 中文名 | 判定要点 |
+| --- | --- | --- |
+| `concept_confusion` | 概念混淆 | 用错了定义、定理的适用条件，或把两个相近概念混为一谈 |
+| `formula_misuse` | 公式误用 | 公式记错、符号写反、适用前提不满足仍套用 |
+| `logic_gap` | 逻辑漏洞 | 推理链条缺失一步、因果倒置、分类讨论不完整 |
+| `calculation_slip` | 计算笔误 | 思路与公式正确，仅运算/移项/代入出错 |
+| `misreading` | 审题错误 | 漏读条件、误解题意、答非所问 |
+
+判定优先级：**审题错误 > 概念混淆 > 公式误用 > 逻辑漏洞 > 计算笔误**。当多个错因同时成立时，取优先级最高者，并把其余作为 `secondary_types`。
+
+## 3. 诊断接口
+
+### `POST /api/diagnose`
+
+提交一道题与学生的错误解法，返回完整诊断。
+
+#### 请求体
+
+```json
+{
+  "request_id": "3f2a9c1e-8b44-4a5f-9d21-6c0e7b1a5d33",
+  "question": {
+    "text": "求函数 f(x)=x^3-3x 在区间 [-2,2] 上的最大值与最小值。",
+    "subject": "math",
+    "source": "user_input"
+  },
+  "student_answer": {
+    "text": "f'(x)=3x^2-3，令 f'(x)=0 得 x=±1。f(1)=1-3=-2，f(-1)=-1+3=2。所以最大值是 2，最小值是 -2。",
+    "final_answer": "最大值 2，最小值 -2"
+  },
+  "options": {
+    "need_similar_questions": true,
+    "similar_count": 3
+  }
+}
+```
+
+| 字段 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `request_id` | string(uuid) | 是 | 幂等与追踪 |
+| `question.text` | string | 是 | 题面原文，1–2000 字 |
+| `question.subject` | string | 否 | `math` / `physics` / `chemistry` / `other`，缺省 `other` |
+| `question.source` | string | 否 | `user_input` / `dataset:<名称>`，缺省 `user_input` |
+| `student_answer.text` | string | 是 | 学生的完整解题过程（**不是只给最终答案**），1–3000 字 |
+| `student_answer.final_answer` | string | 否 | 学生给出的最终答案，便于只错在末尾时对比 |
+| `options.need_similar_questions` | bool | 否 | 缺省 `true` |
+| `options.similar_count` | int | 否 | 1–5，缺省 `3` |
+
+#### 响应体 `200`
+
+```json
+{
+  "request_id": "3f2a9c1e-8b44-4a5f-9d21-6c0e7b1a5d33",
+  "diagnosis_id": "dg_20261204_0001",
+  "verdict": {
+    "is_correct": false,
+    "error_step_no": 3,
+    "error_type": "logic_gap",
+    "secondary_types": ["concept_confusion"],
+    "summary": "前两步求导与驻点计算正确，第 3 步只代入了两个驻点，漏掉区间端点，导致最值判断失效。"
+  },
+  "steps": [
+    {
+      "step_no": 1,
+      "student_step": "f'(x)=3x^2-3",
+      "correct_step": "f'(x)=3x^2-3",
+      "status": "ok",
+      "difference": null,
+      "comment": "求导正确。"
+    },
+    {
+      "step_no": 3,
+      "student_step": "f(1)=-2，f(-1)=2，故最小值 -2",
+      "correct_step": "闭区间上求最值需比较驻点值与端点值：f(1)=-2，f(-1)=2，f(2)=2，f(-2)=-2",
+      "status": "error",
+      "difference": "漏掉了区间端点 x=±2 处的函数值，只比较了驻点。",
+      "comment": "连续函数在闭区间上的最值一定在驻点或端点处取得，这里属于分类讨论不完整。"
+    }
+  ],
+  "knowledge_points": [
+    { "code": "CALC-DERIV-EXTREMUM", "name": "导数与函数最值", "confidence": 0.93, "role": "primary" },
+    { "code": "CALC-CLOSED-INTERVAL", "name": "闭区间最值定理", "confidence": 0.88, "role": "secondary" }
+  ],
+  "similar_questions": [
+    {
+      "text": "求 f(x)=x^3-12x 在 [-3,3] 上的最大值与最小值。",
+      "knowledge_point": "CALC-DERIV-EXTREMUM",
+      "difficulty": "medium",
+      "answer_available": false
+    }
+  ],
+  "meta": {
+    "model": "待定",
+    "latency_ms": 6120,
+    "rag_hit_count": 4,
+    "prompt_version": "v0.1.0",
+    "created_at": "2026-12-04T10:21:33+08:00"
+  }
+}
+```
+
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| `request_id` | string | 是 | 原样回传 |
+| `diagnosis_id` | string | 是 | 服务端生成的诊断记录 ID |
+| `verdict.is_correct` | bool | 是 | 学生解法最终是否正确 |
+| `verdict.error_step_no` | int \| null | 是 | **首个**出错步骤序号（1-based）；全对时为 `null` |
+| `verdict.error_type` | enum \| null | 是 | 见第 2 节；全对时为 `null` |
+| `verdict.secondary_types` | enum[] | 是 | 次要错因，可为空数组 |
+| `verdict.summary` | string | 是 | 一句话结论，≤120 字 |
+| `steps[]` | object[] | 是 | 分步对照，至少包含首个出错步骤 |
+| `steps[].status` | enum | 是 | `ok` / `error` / `uncertain` |
+| `steps[].difference` | string \| null | 是 | `status=ok` 时为 `null` |
+| `knowledge_points[]` | object[] | 是 | 按 `confidence` 降序，**最多 3 个**（对应 Top-3 命中率指标） |
+| `knowledge_points[].role` | enum | 是 | `primary` / `secondary` |
+| `similar_questions[]` | object[] | 是 | 数量 = 请求的 `similar_count`；不足时返回实际数量 |
+| `meta` | object | 是 | 调试信息，前端**不得**依赖其内容做业务判断 |
+
+#### 设计约束（AI 侧必须遵守）
+
+1. **先定位再教学**：`error_step_no` 与 `error_type` 必须先生成，`steps[]` 的讲解不得直接给出完整标准答案作为唯一输出。
+2. **知识点受控**：`knowledge_points[].code` 必须来自 `docs/knowledge-points.md` 词表，不允许模型自由编造；词表未覆盖时返回 `code: "UNMAPPED"` 并附 `name`。
+3. **相似题不出答案**：一期只返回题目文本，`answer_available` 恒为 `false`（避免又变成给答案的工具）。
+
+### 错误响应
+
+统一结构：
+
+```json
+{
+  "request_id": "3f2a9c1e-8b44-4a5f-9d21-6c0e7b1a5d33",
+  "error": {
+    "code": "LLM_TIMEOUT",
+    "message": "诊断服务响应超时，请稍后重试。",
+    "retryable": true
+  }
+}
+```
+
+| HTTP | `error.code` | 含义 | `retryable` |
+| --- | --- | --- | --- |
+| 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `student_answer.text` 为空） | false |
+| 400 | `TEXT_TOO_LONG` | 题面或解法超长 | false |
+| 422 | `QUESTION_UNPARSEABLE` | 题面无法识别（如纯图片描述、无实质内容） | false |
+| 429 | `RATE_LIMITED` | 触发限流 | true |
+| 500 | `LLM_ERROR` | 模型调用失败 | true |
+| 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
+| 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
+
+### 降级规则（前端必须实现）
+
+| 情况 | 前端表现 |
+| --- | --- |
+| `similar_questions` 为空数组 | 隐藏「相似练习」整块，不显示空列表 |
+| `steps[]` 只有首个出错步骤 | 分步对照区只渲染已有步骤，不补占位 |
+| `knowledge_points` 为空 | 显示「暂无知识点标签」，不打红叉、不阻塞报告 |
+| `503 RAG_UNAVAILABLE` | 报告正常展示，相似题区提示「暂时无法推荐相似题」 |
+| `504 LLM_TIMEOUT` | 保留用户输入，显示重试按钮，**不清空表单** |
+| 任一字段缺失（后端异常） | 报告页按「部分结果」渲染，缺失模块折叠，不得整页白屏 |
+
+## 4. 其他接口（占位，待细化）
+
+| 方法 | 路径 | 用途 | 状态 |
+| --- | --- | --- | --- |
+| `GET` | `/api/health` | 健康检查，返回 `{"status":"ok"}` | 本期实现 |
+| `GET` | `/api/history` | 错题列表（分页） | 待细化 |
+| `GET` | `/api/history/{id}` | 单条错题详情 | 待细化 |
+| `DELETE` | `/api/history/{id}` | 删除错题 | 待细化 |
+| `GET` | `/api/report/summary` | 个人错题简版报告（薄弱点统计） | 待细化 |
+
+## 5. 版本与变更
+
+- 契约版本记录在本文件顶部；不兼容变更升次版本号（`v0.2`）。
+- 变更流程：提 Issue → 三方（AI / 后端 / 前端）确认 → 改本文档 → 改代码。**禁止先改代码再补文档。**
+- 字段新增视为兼容变更，但新增字段必须有默认值或允许缺省。
+
+## 6. 待定项
+
+| # | 待定内容 | 影响 |
+| --- | --- | --- |
+| 1 | Base URL 与端口约定 | 联调 |
+| 2 | 模型服务商与版本（`meta.model`） | AI 侧、成本 |
+| 3 | 知识点词表文件（`docs/knowledge-points.md`）尚未建立 | `knowledge_points[].code` 合法性 |
+| 4 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+| 5 | 错题存储采用 SQLite 还是其他方案 | `history` 系列接口 |
