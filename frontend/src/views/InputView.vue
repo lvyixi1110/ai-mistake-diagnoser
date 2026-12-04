@@ -139,7 +139,7 @@ async function submit() {
         <button class="btn btn-ghost" type="button" :disabled="loading" @click="fillSample">
           填入示例
         </button>
-        <span v-if="loading" class="mono">模型推理通常需要 5–20 秒，请勿关闭页面</span>
+        <span v-if="loading" class="mono">模型推理通常需要 5–20 秒，最长约 60 秒，请勿关闭页面</span>
       </div>
     </form>
   </section>

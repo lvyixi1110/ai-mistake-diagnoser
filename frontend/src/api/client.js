@@ -3,7 +3,15 @@
  * 所有错误统一抛 ApiError，页面只需关心 code 与 message。
  */
 
-const DEFAULT_TIMEOUT = 35000
+/**
+ * 诊断接口的客户端超时。
+ *
+ * 一次诊断最多两次串行调用（verdict + steps），服务端每次 30s 超时且**不在内部重试**
+ * （见 ai/errors.py 的 LLMTimeoutError），所以最坏 ≈ 61s。
+ * 留 4s 余量给网络与服务端组装，65s 掐断——比服务端先放弃就等于替它做了个假超时：
+ * 用户看到「诊断超时」，后端其实还在跑，那次 token 也白烧了。
+ */
+const DEFAULT_TIMEOUT = 65000
 
 export class ApiError extends Error {
   constructor(code, message, retryable = false, status = 0) {
