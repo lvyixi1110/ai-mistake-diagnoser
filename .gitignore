@@ -1,0 +1,32 @@
+# 环境与凭据（切勿提交）
+.env
+.env.*
+!.env.example
+
+# 原始题目/错解数据（体积大且可能含版权内容）
+data/raw/
+*.sqlite
+*.db
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# Node
+node_modules/
+dist/
+build/
+.next/
+*.log
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
