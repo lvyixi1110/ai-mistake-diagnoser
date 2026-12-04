@@ -241,6 +241,16 @@ SQLite 文件位于 `backend/data/app.db`，**首次启动自动建表**，无�
 
 > 后端未配置 `LLM_API_KEY` 时应以「假数据模式」启动，直接返回契约中的示例响应——这保证前端同学不必等 AI 侧完成就能开发。
 
+### 运行测试
+
+```bash
+# 在仓库根目录，先装好后端依赖并激活虚拟环境
+pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+pytest
+```
+
+`tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。
+
 ## 11. 开发计划
 
 立项书未给出时间表，以下阶段划分为**建议方案**，时间节点待团队评审后填写。

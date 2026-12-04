@@ -164,8 +164,10 @@
 | 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `student_answer.text` 为空） | false |
 | 400 | `TEXT_TOO_LONG` | 题面或解法超长 | false |
 | 422 | `QUESTION_UNPARSEABLE` | 题面无法识别（如纯图片描述、无实质内容） | false |
+| 404 | `NOT_FOUND` | 错题记录不存在或已删除（`history` 系列接口） | false |
 | 429 | `RATE_LIMITED` | 触发限流 | true |
 | 500 | `LLM_ERROR` | 模型调用失败 | true |
+| 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
 | 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
 
