@@ -91,6 +91,14 @@
       "comment": "求导正确。"
     },
     {
+      "step_no": 2,
+      "student_step": "令 f'(x)=0，得 x=0 或 x=2（均在 [-1,4] 内）",
+      "correct_step": "令 f'(x)=0，得 x=0 或 x=2（均在 [-1,4] 内）",
+      "status": "ok",
+      "difference": null,
+      "comment": "驻点求解正确，且确认了两个驻点都落在区间内。"
+    },
+    {
       "step_no": 3,
       "student_step": "f(0)=2，f(2)=-2，故最大值 2、最小值 -2",
       "correct_step": "闭区间上求最值需比较驻点与端点：f(0)=2，f(2)=-2，f(-1)=-2，f(4)=18",
@@ -131,7 +139,7 @@
 | `verdict.error_type` | enum \| null | 是 | 见第 2 节；全对时为 `null` |
 | `verdict.secondary_types` | enum[] | 是 | 次要错因，可为空数组 |
 | `verdict.summary` | string | 是 | 一句话结论，≤120 字 |
-| `steps[]` | object[] | 是 | 分步对照，至少包含首个出错步骤 |
+| `steps[]` | object[] | 是 | 分步对照。判错时**至少包含首个出错步骤**；判为全对时可为空数组 |
 | `steps[].status` | enum | 是 | `ok` / `error` / `uncertain` |
 | `steps[].difference` | string \| null | 是 | `status=ok` 时为 `null` |
 | `knowledge_points[]` | object[] | 是 | 按 `confidence` 降序，**最多 3 个**（对应 Top-3 命中率指标） |
@@ -139,6 +147,8 @@
 | `similar_questions[]` | object[] | 是 | 数量 = 请求的 `similar_count`；不足时返回实际数量 |
 | `meta` | object | 是 | 调试信息，前端**不得**依赖其内容做业务判断 |
 | `meta.fake_mode` | bool | 是 | 本条结果是否由演示数据生成。`true` 时前端**必须**挂「假数据模式」提示条；该字段由结果来源决定，与「当前有没有配密钥」无关 |
+
+> 上面示例里 `meta.fake_mode` 写的是 `false`：这份示例描述的是**真实链路**的响应形态（`model`、`latency_ms` 都有实际值）。演示模式下该字段恒为 `true`，前端据此挂黄条。换句话说，它回答的是「这条结果从哪来」，不是「服务此刻配没配密钥」。
 
 #### 设计约束（AI 侧必须遵守）
 
