@@ -10,6 +10,7 @@
 | 可见性 | 公开（public）—— 任何人可阅读、Fork、提 Issue；写入权限仅限团队成员 |
 | 协作者 | @Nothing-mash（陈慧祺）、@Wcyy1031（王成媛）、@lvyixi1110（李奕欣） |
 | 默认分支 | `main`（受保护，仅接受 PR 合并） |
+| 看哪个分支 | **进度看 `dev`**。`main` 是最近一次「验证过的快照」，只在里程碑时快进并打 tag（见 [第 12 节](#12-协作方式)），平时落后于 `dev` 是正常状态 |
 | 许可证 | [MIT](LICENSE) —— 可自由使用、修改、分发，保留版权声明即可 |
 
 ---
@@ -191,7 +192,7 @@ ai-mistake-diagnoser/
 │   ├── labeled/           # 人工标注的错因与知识点
 │   └── samples/           # 50 道评测样例
 ├── tests/                 # 单元测试与用例
-└── scripts/               # 评测与数据处理脚本；sync-main.sh 负责把 main 快进到 dev
+└── scripts/               # 评测与数据处理脚本；sync-main.sh 做里程碑同步（快进 main + 打 tag）
 ```
 
 > 📄 **接口契约见 [`docs/api-contract.md`](docs/api-contract.md)**。前后端解耦以此为准：前端可先用契约中的示例响应做 Mock，后端可实现返回假数据的版本。
@@ -327,42 +328,51 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 | 分支 | 用途 | 规则 |
 | --- | --- | --- |
-| `main` | 可交付快照 | 受保护；**恒等于 `dev`**——每次 PR 合入 `dev` 后立即快进，见下方「同步 `main`」 |
-| `dev` | 集成分支 | **所有 PR 的 base**。功能分支一律提 PR 到 `dev`，不直接对 `main` 提 |
-| `feat/<模块>-<简述>` | 新功能，如 `feat/ai-cot-prompt` | 从 `dev` 切出，完成后提 PR |
+| `main` | **可交付快照** | 受保护；**只在里程碑时**快进到 `dev` 并打 tag。平时落后 `dev` 属正常，不代表失控 |
+| `dev` | 集成分支 | **所有 PR 的 base**。任何时候都应处于可运行状态；进度以它为准 |
+| `feat/<模块>-<简述>` | 新功能，如 `feat/ai-cot-prompt` | 从 `dev` 切出，完成后提 PR 到 `dev` |
 | `fix/<简述>` | 缺陷修复，如 `fix/report-timeout` | 同上 |
 | `docs/<简述>` | 文档与标注规范 | 同上 |
 
 ### 工作流
 
-1. 从最新 `dev` 切出功能分支（`git fetch origin && git switch -c fix/xxx origin/dev`）。
+1. 从最新 `dev` 切出功能分支（`git fetch origin --prune && git switch -c fix/xxx origin/dev`）。
 2. 本地自测通过后提交，推送到远端。
 3. 发起 PR，**base 选 `dev`**，套用仓库自带的 PR 模板（变更说明 / 自测结论 / 影响面检查），**至少 1 名其他成员 Review 通过**后合并。
 4. 只允许 Squash Merge，保持 `dev` 历史线性、一次 PR 一条提交。
-5. **合并后立刻把 `main` 快进到 `dev`**（见下）。
+5. 到达里程碑时，把 `main` 快进到 `dev` 并打 tag（见下）。
 
-### 同步 `main`
+### 里程碑同步 `main`
 
-`dev` 合入 PR 之后，`main` 立即跟上，**不产生新提交**（快进，不是合并）：
+**什么时候做**：M2 / M3 / M4 各自收尾、每次对老师演示前、12-15 交付前。除此之外**不主动同步**——`main` 落后 `dev` 是设计如此。
 
 ```bash
-git fetch origin --prune
-git push origin origin/dev:refs/heads/main     # main ← dev
+bash scripts/sync-main.sh v0.2.0-m2        # 快进 + 打 tag
 ```
 
-或直接跑 `scripts/sync-main.sh`（带了「`main` 有 `dev` 没有的提交」的检查，避免误判）。
+脚本做两件事：把 `main` 快进到 `dev`（**快进，不产生新提交**），并在同步到的那个提交上打 annotated tag 推上去。手动等价：
 
-三条注意：
+```bash
+git push origin origin/dev:refs/heads/main
+git tag -a v0.2.0-m2 -m "M2 完成：真实诊断链路接通" origin/dev && git push origin refs/tags/v0.2.0-m2
+```
 
-- **方向是 `main ← dev`**。写成「把 `dev` 快进到 `main`」是反的：合并进 `dev` 之后 `dev` 在前，`dev` 往 `main` 走只能后退。
-- 这样做等于**`main` 恒等于 `dev`**，`main` 不再承担「阶段验收后的发布线」这一职责，它只是「随时可交付的快照」。原先「阶段验收后再合并 `main`」的写法已作废。
-- 顺带的好处：`dev` 永远是 PR 的 base，永远不会成为某个 PR 的 head，所以仓库开启的「合并后自动删除源分支」不会再把 `dev` 删掉——这个坑已经踩过三次（合 #21、#26 之后 `dev` 都消失过）。
+三点注意：
+
+- **方向是 `main ← dev`**。写成「把 `dev` 快进到 `main`」是反的：合进 `dev` 之后 `dev` 在前，`dev` 往 `main` 走只能后退。
+- 分支保护里 `main` 已开启**必过状态检查**，所以同步前要确认 `dev` 上那次合并的 CI 已经跑绿（通常两分钟内），否则快进会被拒。
+- 好处之一：`dev` 永远是 PR 的 base、永远不会成为某个 PR 的 head，仓库开启的「合并后自动删除源分支」就删不到它——这个坑此前踩过三次（合 #21、#26 之后 `dev` 都消失过）。
 
 ### 分支保护
 
-`main` 已开启保护：禁止直接推送、禁止强推与删除、合并前需 1 人 approve。
+| 分支 | 规则 |
+| --- | --- |
+| `main` | 1 人 approve + 三个必过检查（`backend / py3.11`、`backend / py3.12`、`frontend / build`）+ 禁强推 + 禁删除 |
+| `dev` | 同样要求三个必过检查：**红灯的 PR 合不进来** |
 
-> 上面第 5 步的快进由管理员执行，不经过 PR —— 这**不构成绕过评审**：评审发生在合入 `dev` 的那个 PR 上，快进只是把同一条提交历史挪到 `main`。反过来说，如果直接对 `main` 提 PR，就会出现「`dev` 上有、`main` 上没有」的分叉，正是之前反复错位的来源。
+> 里程碑同步那一步由管理员直推、不走 PR —— 这不构成绕过评审：评审发生在合入 `dev` 的那个 PR 上，快进只是把同一条提交历史挪到 `main`。
+>
+> 反过来，**不要对 `main` 直接提 PR**：那样会出现「`dev` 上有、`main` 上没有」的分叉，正是之前反复错位的根源（`dev` 曾四次落后于 `main`）。
 
 ### 代码评审关注点
 
