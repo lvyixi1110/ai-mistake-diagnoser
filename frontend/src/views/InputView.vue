@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ApiError, createRequestId, diagnose } from '../api/client'
+import { ApiError, diagnose } from '../api/client'
 import { diagnosisStore } from '../store/diagnosis'
 
 const router = useRouter()
@@ -61,12 +61,16 @@ async function submit() {
   startTimer()
 
   try {
+    const question = form.question.trim()
+    const answer = form.answer.trim()
     const result = await diagnose({
-      request_id: createRequestId(),
-      question: { text: form.question.trim(), subject: 'math', source: 'user_input' },
-      student_answer: { text: form.answer.trim() },
+      // 失败后重试复用同一 request_id，命中契约 §1 的幂等缓存，不重复计费
+      request_id: diagnosisStore.requestIdFor(`${question}\u0000${answer}`),
+      question: { text: question, subject: 'math', source: 'user_input' },
+      student_answer: { text: answer },
       options: { need_similar_questions: true, similar_count: 3 },
     })
+    diagnosisStore.clearPending()
     diagnosisStore.setResult(result)
     router.push('/report')
   } catch (e) {

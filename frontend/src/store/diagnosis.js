@@ -1,7 +1,9 @@
 import { reactive } from 'vue'
+import { createRequestId } from '../api/client'
 
 const RESULT_KEY = 'aimd:result'
 const INPUT_KEY = 'aimd:input'
+const PENDING_KEY = 'aimd:pending'
 
 function read(key) {
   try {
@@ -28,6 +30,7 @@ function write(key, value) {
 export const diagnosisStore = reactive({
   result: read(RESULT_KEY),
   lastInput: read(INPUT_KEY),
+  pending: read(PENDING_KEY),
 
   setResult(result) {
     this.result = result
@@ -37,6 +40,31 @@ export const diagnosisStore = reactive({
   setInput(input) {
     this.lastInput = input
     write(INPUT_KEY, input)
+  },
+
+  /**
+   * 同一份输入在「失败后重试」时复用同一个 request_id。
+   *
+   * 契约 §1 的幂等就是为这个场景写的：同一 request_id 在 10 分钟内返回既有结果。
+   * 而超时的真实原因是「服务端还在跑，客户端先放弃了」——每次都换新 id，
+   * 等于让一次超时变成两次真实模型调用：双倍计费，还可能落两条重复错题。
+   *
+   * 输入变了就换新 id（用户改的是题，不是重试）；成功出结果后清空，
+   * 这样「再诊断一道」即使是同样的文本，也会是一次全新的诊断。
+   */
+  requestIdFor(key) {
+    if (this.pending && this.pending.key === key && this.pending.requestId) {
+      return this.pending.requestId
+    }
+    const requestId = createRequestId()
+    this.pending = { key, requestId }
+    write(PENDING_KEY, this.pending)
+    return requestId
+  },
+
+  clearPending() {
+    this.pending = null
+    write(PENDING_KEY, null)
   },
 
   clearResult() {
