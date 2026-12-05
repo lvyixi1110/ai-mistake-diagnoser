@@ -78,13 +78,19 @@ const secondaryLabels = computed(() =>
       <KnowledgeTags :points="knowledgePoints" />
     </div>
 
-    <!-- 相似题：为空时整块隐藏（契约 §3 降级规则） -->
-    <div v-if="similarQuestions.length" class="card">
+    <!-- 相似题：为空时也要保留区块并说明原因（契约 §3 降级规则）。
+         早先整块隐藏，结果是「五大功能之一」在多数题上静默消失——用户以为报告
+         就是这些内容，验收也看不出第 4 项功能其实没出结果。 -->
+    <div class="card">
       <div class="card-head">
         <h2>相似练习</h2>
-        <span class="hint">同考点，暂不提供答案</span>
+        <span class="hint">{{ similarQuestions.length ? '同考点，暂不提供答案' : '暂无匹配' }}</span>
       </div>
-      <SimilarQuestions :questions="similarQuestions" />
+      <SimilarQuestions v-if="similarQuestions.length" :questions="similarQuestions" />
+      <p v-else class="empty">
+        这道题暂未匹配到同考点的练习题（题库仍在扩充）。可先按上面的分步对照复盘，
+        再把这道题存进错题本，等同类题出现时对比着看。
+      </p>
     </div>
 
     <p class="mono" style="margin-top: 16px">
