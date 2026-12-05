@@ -1,0 +1,89 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AI 错题诊断器 · 标注样本",
+  "description": "data/samples/ 下每行一条记录。字段口径见 docs/labeling-guide.md §7；错因枚举见 docs/api-contract.md §2；知识点 code 见 docs/knowledge-points.md。",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "source", "subject", "topic", "question", "student_answer", "label", "annotator", "annotated_at"],
+  "properties": {
+    "id": {
+      "type": "string",
+      "pattern": "^(calib-[0-9]{2}|q[0-9]{3})$"
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "ref": { "type": "string" }
+      }
+    },
+    "subject": { "enum": ["math", "physics", "chemistry", "other"] },
+    "topic": { "enum": ["高数", "线代", "概率", "离散", "其他"] },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 2000 }
+      }
+    },
+    "student_answer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text"],
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 3000 },
+        "final_answer": { "type": "string" }
+      }
+    },
+    "label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_correct", "error_step_no", "error_type", "secondary_types", "knowledge_points", "step_total"],
+      "properties": {
+        "is_correct": { "type": "boolean" },
+        "error_step_no": { "type": ["integer", "null"], "minimum": 1 },
+        "error_type": {
+          "enum": ["concept_confusion", "formula_misuse", "logic_gap", "calculation_slip", "misreading", null]
+        },
+        "secondary_types": {
+          "type": "array",
+          "maxItems": 2,
+          "uniqueItems": true,
+          "items": { "enum": ["concept_confusion", "formula_misuse", "logic_gap", "calculation_slip", "misreading"] }
+        },
+        "knowledge_points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3,
+          "uniqueItems": true,
+          "items": { "type": "string", "pattern": "^([A-Z]+(-[A-Z0-9]+)+|UNMAPPED)$" }
+        },
+        "step_total": { "type": "integer", "minimum": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "is_correct": { "const": true } } },
+          "then": {
+            "properties": {
+              "error_step_no": { "const": null },
+              "error_type": { "const": null },
+              "secondary_types": { "maxItems": 0 }
+            }
+          },
+          "else": {
+            "properties": {
+              "error_step_no": { "type": "integer", "minimum": 1 },
+              "error_type": { "enum": ["concept_confusion", "formula_misuse", "logic_gap", "calculation_slip", "misreading"] }
+            }
+          }
+        }
+      ]
+    },
+    "note": { "type": "string" },
+    "annotator": { "type": "string", "minLength": 1 },
+    "annotated_at": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" }
+  }
+}
