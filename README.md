@@ -191,7 +191,7 @@ ai-mistake-diagnoser/
 │   ├── labeled/           # 人工标注的错因与知识点
 │   └── samples/           # 50 道评测样例
 ├── tests/                 # 单元测试与用例
-└── scripts/               # 评测脚本、数据处理脚本
+└── scripts/               # 评测与数据处理脚本；sync-main.sh 负责把 main 快进到 dev
 ```
 
 > 📄 **接口契约见 [`docs/api-contract.md`](docs/api-contract.md)**。前后端解耦以此为准：前端可先用契约中的示例响应做 Mock，后端可实现返回假数据的版本。
@@ -327,22 +327,42 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 | 分支 | 用途 | 规则 |
 | --- | --- | --- |
-| `main` | 稳定可运行版本 | 受保护，禁止直接推送，只接受 PR 合并 |
-| `dev` | 集成分支 | 各功能分支先合入 `dev`，阶段验收后再合并 `main` |
+| `main` | 可交付快照 | 受保护；**恒等于 `dev`**——每次 PR 合入 `dev` 后立即快进，见下方「同步 `main`」 |
+| `dev` | 集成分支 | **所有 PR 的 base**。功能分支一律提 PR 到 `dev`，不直接对 `main` 提 |
 | `feat/<模块>-<简述>` | 新功能，如 `feat/ai-cot-prompt` | 从 `dev` 切出，完成后提 PR |
 | `fix/<简述>` | 缺陷修复，如 `fix/report-timeout` | 同上 |
 | `docs/<简述>` | 文档与标注规范 | 同上 |
 
 ### 工作流
 
-1. 从最新 `dev` 切出功能分支。
+1. 从最新 `dev` 切出功能分支（`git fetch origin && git switch -c fix/xxx origin/dev`）。
 2. 本地自测通过后提交，推送到远端。
-3. 发起 PR，套用仓库自带的 PR 模板（变更说明 / 自测结论 / 影响面检查），**至少 1 名其他成员 Review 通过**后合并。
+3. 发起 PR，**base 选 `dev`**，套用仓库自带的 PR 模板（变更说明 / 自测结论 / 影响面检查），**至少 1 名其他成员 Review 通过**后合并。
 4. 只允许 Squash Merge，保持 `dev` 历史线性、一次 PR 一条提交。
+5. **合并后立刻把 `main` 快进到 `dev`**（见下）。
+
+### 同步 `main`
+
+`dev` 合入 PR 之后，`main` 立即跟上，**不产生新提交**（快进，不是合并）：
+
+```bash
+git fetch origin --prune
+git push origin origin/dev:refs/heads/main     # main ← dev
+```
+
+或直接跑 `scripts/sync-main.sh`（带了「`main` 有 `dev` 没有的提交」的检查，避免误判）。
+
+三条注意：
+
+- **方向是 `main ← dev`**。写成「把 `dev` 快进到 `main`」是反的：合并进 `dev` 之后 `dev` 在前，`dev` 往 `main` 走只能后退。
+- 这样做等于**`main` 恒等于 `dev`**，`main` 不再承担「阶段验收后的发布线」这一职责，它只是「随时可交付的快照」。原先「阶段验收后再合并 `main`」的写法已作废。
+- 顺带的好处：`dev` 永远是 PR 的 base，永远不会成为某个 PR 的 head，所以仓库开启的「合并后自动删除源分支」不会再把 `dev` 删掉——这个坑已经踩过三次（合 #21、#26 之后 `dev` 都消失过）。
 
 ### 分支保护
 
-`main` 已开启保护：禁止直接推送、禁止强推与删除、合并前需 1 人 approve。所有改动必须经 PR 进入。
+`main` 已开启保护：禁止直接推送、禁止强推与删除、合并前需 1 人 approve。
+
+> 上面第 5 步的快进由管理员执行，不经过 PR —— 这**不构成绕过评审**：评审发生在合入 `dev` 的那个 PR 上，快进只是把同一条提交历史挪到 `main`。反过来说，如果直接对 `main` 提 PR，就会出现「`dev` 上有、`main` 上没有」的分叉，正是之前反复错位的来源。
 
 ### 代码评审关注点
 
