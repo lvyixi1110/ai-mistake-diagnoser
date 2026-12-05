@@ -1,20 +1,15 @@
 """配置：环境变量优先，缺省值保证「零配置可启动」。
 
-存储默认走 SQL Server；未配置 LLM_API_KEY 时自动进入假数据模式，
-直接返回契约中的示例响应，使前端不必等待 AI 侧完成即可开发。
+存储统一走 SQLite（单个文件 `data/app.db`，标准库 `sqlite3` 即可，无需安装
+任何数据库服务）；未配置 LLM_API_KEY 时自动进入假数据模式，直接返回契约中的
+示例响应，使前端不必等待 AI 侧完成即可开发。
 """
 
 from functools import lru_cache
-from urllib.parse import parse_qs, unquote, urlparse
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-DEFAULT_DATABASE_URL = (
-    "mssql+pyodbc://localhost/aimd"
-    "?driver=ODBC+Driver+18+for+SQL+Server"
-    "&trusted_connection=yes"
-    "&TrustServerCertificate=yes"
-)
+DEFAULT_DATABASE_URL = "sqlite:///./data/app.db"
 
 
 class Settings(BaseSettings):
@@ -33,7 +28,7 @@ class Settings(BaseSettings):
     llm_json_mode: bool = True
     prompt_version: str = "v0.2.0"
 
-    # 存储：mssql+pyodbc://... 或 sqlite:///./data/app.db
+    # 存储：SQLite 文件路径，形如 sqlite:///./data/app.db
     database_url: str = DEFAULT_DATABASE_URL
 
     # 诊断结果幂等缓存（秒）
@@ -49,42 +44,39 @@ class Settings(BaseSettings):
         return not self.llm_api_key.strip()
 
     @property
-    def db_backend(self) -> str:
-        """`mssql` 或 `sqlite`，由 DATABASE_URL 的协议头决定。"""
-        return "sqlite" if self.database_url.startswith("sqlite") else "mssql"
-
-    @property
     def sqlite_path(self) -> str:
-        prefix = "sqlite:///"
-        return self.database_url[len(prefix) :] if self.database_url.startswith(prefix) else ":memory:"
+        """从 sqlite:///... 连接串里取出文件路径。
 
-    def mssql_config(self) -> dict:
-        """把 SQLAlchemy 风格的 URL 拆成 pyodbc 所需参数。
+        非 SQLite 连接串一律报错，**不回落到 `:memory:`**。
 
-        形如 mssql+pyodbc://user:pass@localhost:1433/aimd?driver=...&trusted_connection=yes
-        未给用户名时使用 Windows 身份验证。
+        回落一次的真实后果（实测过）：队友本地的 `.env` 还是早期那份
+        `DATABASE_URL=mssql+pyodbc://localhost/aimd?...`，切到 SQLite 之后
+        `sqlite_path` 变成 `:memory:` → `init_db()` 在一条连接里建完表、连接一关
+        表就没了 → `/api/health` 依旧返回 200 `status: ok`，而 `/api/diagnose`
+        直接 500 `sqlite3.OperationalError: no such table: diagnoses`，
+        错误信息里没有一个字指向 `.env`。宁可启动就崩，也不要这种「看起来健康」的失败。
         """
-        parsed = urlparse(self.database_url)
-        query = {k.lower(): v[-1] for k, v in parse_qs(parsed.query).items()}
-
-        server = parsed.hostname or "localhost"
-        if parsed.port:
-            server = f"{server},{parsed.port}"
-
-        trusted = str(query.get("trusted_connection", "")).lower() in {"yes", "true", "1", "sspi"}
-
-        return {
-            "driver": unquote(query.get("driver", "ODBC Driver 18 for SQL Server")),
-            "server": server,
-            "database": (parsed.path or "/aimd").lstrip("/") or "aimd",
-            "trusted": trusted,
-            "username": unquote(parsed.username) if parsed.username else "",
-            "password": unquote(parsed.password) if parsed.password else "",
-            "encrypt": query.get("encrypt", "yes"),
-            "trust_server_certificate": str(
-                query.get("trustservercertificate", "yes")
-            ).lower() in {"yes", "true", "1"},
-        }
+        prefix = "sqlite:///"
+        if not self.database_url.startswith(prefix):
+            if self.database_url.startswith("sqlite://"):
+                # 只写了两条斜杠，多为手误
+                raise ValueError(
+                    "DATABASE_URL 的 SQLite 写法需要三条斜杠："
+                    f"{self.database_url!r} → 应为 sqlite:///./data/app.db"
+                )
+            raise ValueError(
+                "当前版本只支持 SQLite 存储（SQL Server 支持已移除）。"
+                f"检测到 DATABASE_URL={self.database_url!r}，"
+                "请改为 sqlite:///./data/app.db —— 如果你本地 .env 是早期版本复制来的，"
+                "沿用旧连接串会让服务启动即失败，这是有意的。"
+            )
+        path = self.database_url[len(prefix):]
+        if not path:
+            raise ValueError(
+                "DATABASE_URL 缺少 SQLite 文件路径。正确写法形如 "
+                "sqlite:///./data/app.db（sqlite:// 之后是三条斜杠 + 相对路径）"
+            )
+        return path
 
 
 @lru_cache

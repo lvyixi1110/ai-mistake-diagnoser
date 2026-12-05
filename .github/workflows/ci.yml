@@ -40,8 +40,6 @@ jobs:
             backend/requirements.txt
             backend/requirements-dev.txt
 
-      # 不装 requirements-mssql.txt：测试固定走 SQLite，装了 pyodbc 反而
-      # 要求 runner 上先有 unixodbc-dev，平白多一个失败点。
       - name: 安装依赖
         run: pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 
