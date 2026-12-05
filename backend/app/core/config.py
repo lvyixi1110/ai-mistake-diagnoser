@@ -45,11 +45,38 @@ class Settings(BaseSettings):
 
     @property
     def sqlite_path(self) -> str:
-        """从 sqlite:///... 连接串里取出文件路径。"""
+        """从 sqlite:///... 连接串里取出文件路径。
+
+        非 SQLite 连接串一律报错，**不回落到 `:memory:`**。
+
+        回落一次的真实后果（实测过）：队友本地的 `.env` 还是早期那份
+        `DATABASE_URL=mssql+pyodbc://localhost/aimd?...`，切到 SQLite 之后
+        `sqlite_path` 变成 `:memory:` → `init_db()` 在一条连接里建完表、连接一关
+        表就没了 → `/api/health` 依旧返回 200 `status: ok`，而 `/api/diagnose`
+        直接 500 `sqlite3.OperationalError: no such table: diagnoses`，
+        错误信息里没有一个字指向 `.env`。宁可启动就崩，也不要这种「看起来健康」的失败。
+        """
         prefix = "sqlite:///"
-        if self.database_url.startswith(prefix):
-            return self.database_url[len(prefix):]
-        return ":memory:"
+        if not self.database_url.startswith(prefix):
+            if self.database_url.startswith("sqlite://"):
+                # 只写了两条斜杠，多为手误
+                raise ValueError(
+                    "DATABASE_URL 的 SQLite 写法需要三条斜杠："
+                    f"{self.database_url!r} → 应为 sqlite:///./data/app.db"
+                )
+            raise ValueError(
+                "当前版本只支持 SQLite 存储（SQL Server 支持已移除）。"
+                f"检测到 DATABASE_URL={self.database_url!r}，"
+                "请改为 sqlite:///./data/app.db —— 如果你本地 .env 是早期版本复制来的，"
+                "沿用旧连接串会让服务启动即失败，这是有意的。"
+            )
+        path = self.database_url[len(prefix):]
+        if not path:
+            raise ValueError(
+                "DATABASE_URL 缺少 SQLite 文件路径。正确写法形如 "
+                "sqlite:///./data/app.db（sqlite:// 之后是三条斜杠 + 相对路径）"
+            )
+        return path
 
 
 @lru_cache

@@ -246,6 +246,10 @@ sqlite:///./data/app.db
 - 想查看数据，可用任意 SQLite 客户端（如 DB Browser for SQLite）打开该文件，表 `diagnoses` 由程序自动创建。
 - 想改存放位置，设置环境变量 `DATABASE_URL`，例如 `DATABASE_URL=sqlite:////absolute/path/app.db`。
 
+> ⚠️ **从 SQL Server 版本升级过来的本地环境**：早期 `.env` 里写的是 `DATABASE_URL=mssql+pyodbc://localhost/aimd?...`，合并后**必须**改成 `sqlite:///./data/app.db`。沿用旧连接串会让服务**启动即报错**——这是有意设计：早期实现会静默回落到内存库，表现为 `/api/health` 仍返回 `200 ok`，但一调 `/api/diagnose` 就 `500 no such table: diagnoses`，错误信息里没有一个字指向 `.env`。
+>
+> 原有 SQL Server `aimd` 库里的记录**不会自动迁移**；如果其中有用得上的数据，先导出（`sqlcmd -S localhost -d aimd -Q "SELECT * FROM diagnoses" -o aimd.csv -s,`）再手工导入 SQLite。
+
 ### 环境变量
 
 | 变量 | 说明 | 是否必填 |

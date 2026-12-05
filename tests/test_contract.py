@@ -272,3 +272,35 @@ def test_summary_shape(client):
     assert "total" in body
     assert "error_type_distribution" in body
     assert "top_knowledge_points" in body
+
+
+def test_rejects_non_sqlite_database_url():
+    """非 SQLite 连接串必须报错，不能回落到 :memory:。
+
+    回落过的真实故障：队友 .env 还留着早期那份 mssql 连接串 → 数据库变成内存库
+    → /api/health 依然 200 说 ok，而 /api/diagnose 报 "no such table: diagnoses"，
+    错误信息没有一个字指向 .env。宁可启动即失败。
+    """
+    from app.core.config import Settings
+
+    settings = Settings(
+        database_url="mssql+pyodbc://localhost/aimd?driver=ODBC+Driver+18+for+SQL+Server"
+    )
+    with pytest.raises(ValueError, match="只支持 SQLite"):
+        settings.sqlite_path
+
+
+def test_rejects_sqlite_url_without_path():
+    from app.core.config import Settings
+
+    settings = Settings(database_url="sqlite://")
+    with pytest.raises(ValueError, match="三条斜杠"):
+        settings.sqlite_path
+
+
+def test_accepts_relative_and_in_memory_sqlite_urls():
+    from app.core.config import Settings
+
+    assert Settings(database_url="sqlite:///./data/app.db").sqlite_path == "./data/app.db"
+    # :memory: 仍然允许（单测与临时校验会用），但它是显式写的，不是兜底来的
+    assert Settings(database_url="sqlite:///:memory:").sqlite_path == ":memory:"
