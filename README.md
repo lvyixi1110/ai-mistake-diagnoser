@@ -169,7 +169,7 @@ ai-mistake-diagnoser/
 ├── docs/                  # 契约、词表、回归清单；标注规范与评测报告待建
 │   ├── api-contract.md    # 诊断服务接口契约（v0.1 草案）
 │   ├── knowledge-points.md # 知识点词表 v0.1（12 个 code）
-│   └── manual-test.md     # 手工回归清单（34 条）
+│   └── manual-test.md     # 手工回归清单（37 条）
 ├── backend/               # FastAPI 服务
 │   ├── app/
 │   │   ├── main.py        # 应用入口、路由注册
