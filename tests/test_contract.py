@@ -62,6 +62,20 @@ def test_health(client):
     assert isinstance(body["fake_mode"], bool)
 
 
+def test_health_fake_mode_matches_diagnose(client):
+    """health 与 diagnose 对「此刻是不是演示数据」必须给同一个答案。
+
+    PIPELINE_READY 被固定成 True 之后，health 原来写的是
+    `use_fake_data and not PIPELINE_READY`——恒为 False。于是没配密钥的机器，
+    /api/health 说「不是假数据」，而 /api/diagnose 返回的正是演示数据。
+    两处不一致时人会先信 health，所以这条用用例把「说法一致」锁住。
+    """
+    health = client.get("/api/health").json()
+    result = client.post("/api/diagnose", json=payload())
+    assert result.status_code == 200
+    assert health["fake_mode"] is result.json()["meta"]["fake_mode"]
+
+
 def test_diagnose_response_matches_contract(client):
     res = client.post("/api/diagnose", json=payload())
     assert res.status_code == 200
