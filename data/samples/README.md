@@ -47,7 +47,7 @@ python scripts/check_samples.py data/samples/trial/anno-yourname.jsonl
 python scripts/check_samples.py data/samples/trial/anno-a.jsonl --compare data/samples/trial/anno-b.jsonl
 ```
 
-脚本会打印错因一致率、首错步骤一致率、primary 知识点一致率、Top-3 交集率，并列出分歧题号。
+脚本会打印错因一致率、首错步骤一致率、primary 知识点一致率、知识点交集率，并列出分歧题号。交集率的分母取每题两人中写得较多的那个，不是常数 3——只写 1 个知识点且相同就算 100%。
 
 ## 门槛
 

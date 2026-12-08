@@ -145,24 +145,29 @@ def agreement(name_a: str, a: list[dict], name_b: str, b: list[dict]) -> None:
     top3 = 0.0
     for key in shared:
         la, lb = by_id_a[key]["label"], by_id_b[key]["label"]
-        type_hit += la["error_type"] == lb["error_type"]
-        step_hit += la["error_step_no"] == lb["error_step_no"]
-        if la["error_step_no"] is not None and lb["error_step_no"] is not None:
-            step_near += abs(la["error_step_no"] - lb["error_step_no"]) <= 1
+        type_hit += la.get("error_type") == lb.get("error_type")
+        step_hit += la.get("error_step_no") == lb.get("error_step_no")
+        step_a, step_b = la.get("error_step_no"), lb.get("error_step_no")
+        if step_a is not None and step_b is not None:
+            step_near += abs(step_a - step_b) <= 1
         pa = (la.get("knowledge_points") or [None])[0]
         pb = (lb.get("knowledge_points") or [None])[0]
         primary_hit += pa == pb
         sa, sb = set(la.get("knowledge_points") or []), set(lb.get("knowledge_points") or [])
-        top3 += len(sa & sb) / 3
+        # 分母取两者中较多的一方，不是常数 3：规范 §6 明确「1 个够就写 1 个，不要凑数」。
+        # 用 3 会把「两人都只写 1 个且完全相同」记成 33%，等于惩罚规范自己鼓励的写法。
+        denom = max(len(sa), len(sb))
+        if denom:
+            top3 += len(sa & sb) / denom
 
     n = len(shared)
     print(f"共同题数：{n}")
     print(f"错因一致率：{type_hit}/{n} = {type_hit / n:.0%}")
     print(f"首错步骤一致率：{step_hit}/{n} = {step_hit / n:.0%}（±1 步内 {step_near}/{n} = {step_near / n:.0%}）")
     print(f"primary 知识点一致率：{primary_hit}/{n} = {primary_hit / n:.0%}")
-    print(f"Top-3 交集率：{top3 / n:.0%}")
+    print(f"知识点交集率：{top3 / n:.0%}（分母取每题较多的一方）")
     if type_hit < n:
-        diff = [key for key in shared if by_id_a[key]["label"]["error_type"] != by_id_b[key]["label"]["error_type"]]
+        diff = [key for key in shared if by_id_a[key]["label"].get("error_type") != by_id_b[key]["label"].get("error_type")]
         print(f"{name_a} 与 {name_b} 错因分歧：{', '.join(diff)}")
 
 
@@ -203,7 +208,18 @@ def main() -> int:
         if not args.compare.exists():
             print(f"文件不存在：{args.compare}")
             return 1
-        agreement(args.path.stem, records, args.compare.stem, load_jsonl(args.compare))
+        other = load_jsonl(args.compare)
+        # 第二份文件也要校验：只校验 A 的话，B 少个字段会让下面的比对直接 KeyError，
+        # 标注的人对着 traceback 猜自己哪条写错了。宁可先报「第几行哪条缺什么」。
+        other_problems: list[str] = []
+        for record in other:
+            other_problems.extend(check_record(record, vocab))
+        if other_problems:
+            print(f"{args.compare.name} 有 {len(other_problems)} 个问题，先修再比对：")
+            for item in other_problems:
+                print("  - " + item)
+            return 1
+        agreement(args.path.stem, records, args.compare.stem, other)
     return 0
 
 
