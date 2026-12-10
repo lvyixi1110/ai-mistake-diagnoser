@@ -5,11 +5,15 @@
 
     python eval_script.py                  # 只校验数据集；有预测缓存时顺带算一致率
     python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
-    python eval_script.py --limit 5        # 先跑前 5 题试水（省钱）
+    python eval_script.py --limit 5        # 先跑前 5 题试水，结果写 eval_predictions.limit5.json
+    python eval_script.py --calibration --run-model   # 5 道校准题，含知识点与 RAG
     python eval_script.py --predictions data/eval_predictions.json
 
 --run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
 每次调用都会产生费用：错题会走 verdict + steps 两次模型调用。
+
+注意：试水（--limit）只统计实际跑过的题，不会把未跑的题计入分母；
+默认缓存文件也不会被更少的预测覆盖。
 """
 
 from __future__ import annotations
@@ -236,7 +240,30 @@ def report_calibration(
         )
 
 
-def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) -> None:
+def _display(path: Path) -> str:
+    try:
+        return path.relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(path)
+
+
+def limit_output_path(path: Path, limit: int | None) -> Path:
+    """--limit 试水不写默认基线缓存，改写 eval_predictions.limitN.json。"""
+    if limit and path == DEFAULT_PREDICTIONS:
+        return path.with_name(f"{path.stem}.limit{limit}{path.suffix}")
+    return path
+
+
+def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) -> bool:
+    """写预测缓存。已有缓存条数更多时拒绝覆盖，避免试水把整轮基线冲掉。"""
+    if path.exists():
+        existing, _ = load_predictions(path)
+        if existing is not None and len(predictions) < len(existing):
+            print(
+                f"拒绝覆盖 {_display(path)}：已有 {len(existing)} 条，"
+                f"本次只有 {len(predictions)} 条。试水请用 --limit（会自动写到单独文件）。"
+            )
+            return False
     payload = {
         "model": model,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
@@ -244,6 +271,7 @@ def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) 
     }
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return True
 
 
 def load_predictions(path: Path) -> tuple[list[dict[str, Any]] | None, str | None]:
@@ -260,16 +288,23 @@ def report_agreement(
 ) -> None:
     by_id = {p.get("id"): p for p in predictions}
     total = len(items)
-    wrong_total = sum(1 for item in items if not item["is_correct"])
-    correct_total = total - wrong_total
-    matched = failed = missed = false_alarm = judged_correct = 0
+    wrong_ran = correct_ran = ran = failed = not_run = 0
+    matched = missed = false_alarm = judged_correct = 0
     confusion: Counter[tuple[str, str]] = Counter()
 
     for item in items:
         prediction = by_id.get(item["id"])
-        if not prediction or prediction.get("error"):
+        if prediction is None:
+            not_run += 1
+            continue
+        if prediction.get("error"):
             failed += 1
             continue
+        ran += 1
+        if item["is_correct"]:
+            correct_ran += 1
+        else:
+            wrong_ran += 1
         predicted = prediction.get("error_type")
 
         if item["is_correct"]:
@@ -297,12 +332,17 @@ def report_agreement(
 
     if model:
         print(f"模型: {model}")
-    print(f"有效预测: {total - failed}/{total} 题" + (f"（调用失败 {failed} 题）" if failed else ""))
-    print(f"错因辨别一致率（{wrong_total} 道错题）: {ratio(matched, wrong_total)}")
-    print(f"全对样本误报率（{correct_total} 道）: {ratio(false_alarm, correct_total)}")
-    print(f"漏报（错题判成全对）: {ratio(missed, wrong_total)}")
-    binary_hits = (wrong_total - missed) + judged_correct
-    print(f"对错判断准确率: {ratio(binary_hits, total)}")
+    scope = f"{ran}/{total} 题"
+    if not_run:
+        scope += f"（本次未跑 {not_run} 题，不计入分母）"
+    if failed:
+        scope += f"（调用失败 {failed} 题）"
+    print(f"有效预测: {scope}")
+    print(f"错因辨别一致率（{wrong_ran} 道错题）: {ratio(matched, wrong_ran)}")
+    print(f"全对样本误报率（{correct_ran} 道）: {ratio(false_alarm, correct_ran)}")
+    print(f"漏报（错题判成全对）: {ratio(missed, wrong_ran)}")
+    binary_hits = (wrong_ran - missed) + judged_correct
+    print(f"对错判断准确率: {ratio(binary_hits, ran)}")
 
     if confusion:
         print("主要分歧（人工 → AI）:")
@@ -339,9 +379,9 @@ def run_calibration_mode(args: argparse.Namespace) -> int:
         print("开始调用真实模型（含 RAG 相似题）...")
         predictions = run_calibration(calibration, client)
         save_predictions(predictions, args.calib_predictions, model or "")
-        print(f"结果已写入 {args.calib_predictions.relative_to(ROOT).as_posix()}")
+        print(f"结果已写入 {_display(args.calib_predictions)}")
     elif predictions:
-        print(f"读取结果缓存: {args.calib_predictions.relative_to(ROOT).as_posix()}")
+        print(f"读取结果缓存: {_display(args.calib_predictions)}")
     else:
         print("未找到校准结果，先运行：python eval_script.py --calibration --run-model")
         return 0
@@ -380,10 +420,11 @@ def main() -> int:
         model = getattr(client, "model", None)
         print("\n开始调用真实模型（每题判错会调用 2 次）...")
         predictions = run_model(items, client, args.limit)
-        save_predictions(predictions, args.predictions, model or "")
-        print(f"预测已写入 {args.predictions.relative_to(ROOT).as_posix()}")
+        output = limit_output_path(args.predictions, args.limit)
+        if save_predictions(predictions, output, model or ""):
+            print(f"预测已写入 {_display(output)}")
     elif predictions:
-        print(f"\n读取预测缓存: {args.predictions.relative_to(ROOT).as_posix()}")
+        print(f"\n读取预测缓存: {_display(args.predictions)}")
 
     print()
     if predictions:
