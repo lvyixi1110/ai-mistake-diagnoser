@@ -133,6 +133,54 @@ def test_client_rejects_non_json():
         client.complete_json(system="s", user="u")
 
 
+def test_client_flags_truncated_output():
+    """finish_reason=length 时要把真因说清楚，而不是含糊的「不是 JSON」。
+
+    否则下次再撞 max_tokens 截断，看日志的人会去查提示词/模型/JSON 模式，
+    而真因是配额不够。这里断言错误信息里带「截断」字样。
+    """
+    truncated = httpx.Response(
+        200,
+        json={
+            "choices": [
+                {
+                    "finish_reason": "length",
+                    "message": {"content": '{"is_correct": false, "error_type": "logic_'},
+                }
+            ],
+            "usage": {"total_tokens": 900},
+        },
+    )
+    client = _client(lambda request: truncated)
+    with pytest.raises(LLMFormatError) as exc_info:
+        client.complete_json(system="s", user="u")
+    assert "截断" in str(exc_info.value)
+
+
+def test_client_injects_thinking_only_when_enabled():
+    """thinking 参数默认不注入（保持端点兼容），显式开启才带。"""
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return _chat_response('{"ok": true}')
+
+    # 默认：不带 thinking
+    _client(handler).complete_json(system="s", user="u")
+    assert "thinking" not in seen["body"]
+
+    # 显式开启：带 thinking={"type": "disabled"}
+    client = LLMClient(
+        base_url="http://stub/v1",
+        api_key="k",
+        model="m",
+        thinking_disabled=True,
+        http=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    client.complete_json(system="s", user="u")
+    assert seen["body"].get("thinking") == {"type": "disabled"}
+
+
 def test_client_maps_429_to_rate_limit():
     client = _client(lambda request: httpx.Response(429, text="slow down"))
     with pytest.raises(LLMRateLimitError):

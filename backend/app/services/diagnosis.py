@@ -137,6 +137,7 @@ def _build_llm_client() -> LLMClient:
         model=settings.llm_model,
         timeout=float(settings.llm_timeout_seconds),
         json_mode=settings.llm_json_mode,
+        thinking_disabled=settings.llm_thinking_disabled,
     )
 
 

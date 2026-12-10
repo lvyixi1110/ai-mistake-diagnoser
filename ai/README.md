@@ -57,6 +57,21 @@ pytest tests/test_ai_pipeline.py tests/test_diagnose_real.py
 
 用例全部用 `FakeClient` / `httpx.MockTransport`，不需要真实密钥，也不会产生调用费用。
 
+## 真实模型冒烟（M2 基线）
+
+配好 `.env` 后，用 `scripts/smoke_real.py` 脱离 Web 服务直接调一次真实模型，
+验证 CoT + RAG 链路端到端跑通（会真的发请求、产生少量 token 费用，一次约几分钱）：
+
+```bash
+# backend/.env 里填好 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+python scripts/smoke_real.py                        # 用内置的校准题 calib-01
+python scripts/smoke_real.py --question "…" --answer "…"   # 或传入自定义题
+python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，便于留档
+```
+
+不配 key 时脚本会友好报「缺少配置」并退出，不会发请求。这是 M2 收尾「真实模型基线」
+的一键自检入口，与 pytest 里用 FakeClient 的路径互补。
+
 ## 已知边界
 
 - 题库 16 题，只够演示与流程验证；50 题评测集（#14）进来后替换 `questions.json` 即可，检索接口不变。
