@@ -63,9 +63,10 @@ pytest tests/test_ai_pipeline.py tests/test_diagnose_real.py
 验证 CoT + RAG 链路端到端跑通（会真的发请求、产生少量 token 费用，一次约几分钱）：
 
 ```bash
-# 仓库根目录 .env 里填好 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
+# backend/.env 里填好 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL
 python scripts/smoke_real.py                        # 用内置的校准题 calib-01
 python scripts/smoke_real.py --question "…" --answer "…"   # 或传入自定义题
+python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，便于留档
 ```
 
 不配 key 时脚本会友好报「缺少配置」并退出，不会发请求。这是 M2 收尾「真实模型基线」
