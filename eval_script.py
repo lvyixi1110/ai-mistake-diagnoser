@@ -61,8 +61,14 @@ def validate(items: list[dict[str, Any]]) -> list[str]:
         for field in ("question", "wrong_solution", "standard_solution"):
             if not str(item.get(field, "")).strip():
                 problems.append(f"id={qid} 的 {field} 为空。")
+        is_correct = item.get("is_correct")
+        if not isinstance(is_correct, bool):
+            problems.append(f"id={qid} 缺少布尔字段 is_correct。")
         error_type = item.get("error_type")
-        if error_type not in CN_TO_CODE:
+        if is_correct is True:
+            if error_type is not None:
+                problems.append(f"id={qid} 判为全对时 error_type 必须为 null。")
+        elif error_type not in CN_TO_CODE:
             problems.append(f"id={qid} 的 error_type 不在五类之内：{error_type!r}")
         points = item.get("knowledge_point")
         if not isinstance(points, list) or not points:
@@ -73,10 +79,11 @@ def validate(items: list[dict[str, Any]]) -> list[str]:
 
 
 def print_summary(items: list[dict[str, Any]]) -> None:
+    wrong = sum(1 for item in items if not item["is_correct"])
     print(f"数据集: {DEFAULT_DATASET.relative_to(ROOT).as_posix()}")
-    print(f"题数: {len(items)}")
-    print("错因分布:")
-    counts = Counter(item["error_type"] for item in items)
+    print(f"题数: {len(items)}（错题 {wrong} / 全对 {len(items) - wrong}）")
+    print("错因分布（仅错题）:")
+    counts = Counter(item["error_type"] for item in items if not item["is_correct"])
     for code, cn in ERROR_TYPES.items():
         print(f"  {cn:<4} {counts.get(cn, 0):>3}")
     points = {point for item in items for point in item["knowledge_point"]}
@@ -163,10 +170,9 @@ def report_agreement(
 ) -> None:
     by_id = {p.get("id"): p for p in predictions}
     total = len(items)
-    matched = 0
-    failed = 0
-    judged_correct = 0
-    both_wrong = 0
+    wrong_total = sum(1 for item in items if not item["is_correct"])
+    correct_total = total - wrong_total
+    matched = failed = missed = false_alarm = judged_correct = 0
     confusion: Counter[tuple[str, str]] = Counter()
 
     for item in items:
@@ -175,27 +181,38 @@ def report_agreement(
             failed += 1
             continue
         predicted = prediction.get("error_type")
+
+        if item["is_correct"]:
+            # 全对样本只看有没有误报：模型判对才正确。
+            if predicted:
+                false_alarm += 1
+                confusion[("全对", ERROR_TYPES.get(predicted, predicted))] += 1
+            else:
+                judged_correct += 1
+            continue
+
+        # error_type 为 null 是模型的合法结论：它认为这份解法全对。
         if not predicted:
-            # error_type 为 null 是模型的合法结论：它认为这份解法全对。
-            judged_correct += 1
+            missed += 1
             confusion[(item["error_type"], "判为全对")] += 1
             continue
-        both_wrong += 1
         predicted_cn = ERROR_TYPES.get(predicted, predicted)
         if predicted_cn == item["error_type"]:
             matched += 1
         else:
             confusion[(item["error_type"], predicted_cn)] += 1
 
+    def ratio(numerator: int, denominator: int) -> str:
+        return f"{numerator}/{denominator} = {numerator / denominator * 100:.2f}%" if denominator else "0/0"
+
     if model:
         print(f"模型: {model}")
     print(f"有效预测: {total - failed}/{total} 题" + (f"（调用失败 {failed} 题）" if failed else ""))
-    if judged_correct:
-        print(f"AI 判为「全对」: {judged_correct} 题（人工标注为错题，计入不一致）")
-    rate = matched / total * 100 if total else 0.0
-    print(f"错因辨别一致率: {matched}/{total} = {rate:.2f}%")
-    if both_wrong and both_wrong != total:
-        print(f"仅统计双方均判错的题: {matched}/{both_wrong} = {matched / both_wrong * 100:.2f}%")
+    print(f"错因辨别一致率（{wrong_total} 道错题）: {ratio(matched, wrong_total)}")
+    print(f"全对样本误报率（{correct_total} 道）: {ratio(false_alarm, correct_total)}")
+    print(f"漏报（错题判成全对）: {ratio(missed, wrong_total)}")
+    binary_hits = (wrong_total - missed) + judged_correct
+    print(f"对错判断准确率: {ratio(binary_hits, total)}")
 
     if confusion:
         print("主要分歧（人工 → AI）:")
