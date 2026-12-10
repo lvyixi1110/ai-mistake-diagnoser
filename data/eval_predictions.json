@@ -1,12 +1,13 @@
 {
   "model": "deepseek-chat",
-  "generated_at": "2026-12-10T13:29:55+00:00",
+  "generated_at": "2026-12-10T14:09:19+00:00",
   "items": [
     {
       "id": 1,
       "error_type": "concept_confusion",
       "knowledge_points": [
-        "CALC-LIMIT-EQUIV"
+        "CALC-LIMIT-EQUIV",
+        "UNMAPPED"
       ]
     },
     {
@@ -42,15 +43,15 @@
       "id": 6,
       "error_type": "logic_gap",
       "knowledge_points": [
-        "CALC-DERIV-EXTREMUM"
+        "CALC-DERIV-EXTREMUM",
+        "UNMAPPED"
       ]
     },
     {
       "id": 7,
       "error_type": "formula_misuse",
       "knowledge_points": [
-        "CALC-INTEGRAL-SUBST",
-        "CALC-DERIV-CHAIN"
+        "CALC-INTEGRAL-SUBST"
       ]
     },
     {
@@ -62,7 +63,7 @@
     },
     {
       "id": 9,
-      "error_type": "logic_gap",
+      "error_type": null,
       "knowledge_points": [
         "CALC-DERIV-EXTREMUM"
       ]
@@ -101,7 +102,7 @@
       "id": 14,
       "error_type": null,
       "knowledge_points": [
-        "CALC-INTEGRAL-SUBST"
+        "UNMAPPED"
       ]
     },
     {
@@ -113,7 +114,7 @@
     },
     {
       "id": 16,
-      "error_type": "concept_confusion",
+      "error_type": "formula_misuse",
       "knowledge_points": [
         "UNMAPPED"
       ]
@@ -144,7 +145,7 @@
       "id": 20,
       "error_type": "calculation_slip",
       "knowledge_points": [
-        "CALC-INTEGRAL-SUBST"
+        "CALC-INTEGRAL-PARTS"
       ]
     },
     {
@@ -165,8 +166,7 @@
       "id": 23,
       "error_type": "formula_misuse",
       "knowledge_points": [
-        "CALC-INTEGRAL-PARTS",
-        "CALC-DERIV-CHAIN"
+        "CALC-INTEGRAL-PARTS"
       ]
     },
     {
@@ -192,7 +192,7 @@
     },
     {
       "id": 27,
-      "error_type": "concept_confusion",
+      "error_type": null,
       "knowledge_points": [
         "UNMAPPED",
         "CALC-INTEGRAL-SUBST"
@@ -209,6 +209,7 @@
       "id": 29,
       "error_type": "logic_gap",
       "knowledge_points": [
+        "UNMAPPED",
         "CALC-DERIV-EXTREMUM"
       ]
     },
@@ -236,7 +237,7 @@
     },
     {
       "id": 33,
-      "error_type": "concept_confusion",
+      "error_type": "formula_misuse",
       "knowledge_points": [
         "CALC-LIMIT-EQUIV"
       ]
@@ -317,7 +318,7 @@
     },
     {
       "id": 44,
-      "error_type": "logic_gap",
+      "error_type": "calculation_slip",
       "knowledge_points": [
         "CALC-DERIV-EXTREMUM"
       ]
@@ -352,7 +353,7 @@
     },
     {
       "id": 49,
-      "error_type": "logic_gap",
+      "error_type": "concept_confusion",
       "knowledge_points": [
         "UNMAPPED"
       ]

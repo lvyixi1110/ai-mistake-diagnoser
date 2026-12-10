@@ -90,6 +90,24 @@ def test_bank_excludes_original_question_and_respects_k(bank):
     assert all(hit["text"] != question for hit in hits)
 
 
+def test_bank_recalls_similar_text_even_without_same_kp():
+    bank = QuestionBank(
+        [
+            {"text": "求 f(x)=x^3-3x^2+2 的极值。", "knowledge_point": "CALC-DERIV-EXTREMUM"},
+            {"text": "求 f(x)=x^2-2x+3 在区间 [-1,2] 上的最大值与最小值。", "knowledge_point": "CALC-CLOSED-INTERVAL"},
+            {"text": "求三阶行列式的值。", "knowledge_point": "ALG-DETERMINANT"},
+        ]
+    )
+    hits = bank.search(
+        knowledge_points=["CALC-DERIV-EXTREMUM"],
+        exclude_text="求 f(x)=x^3-3x^2+2 的极值。",
+        k=3,
+    )
+    codes = {hit["knowledge_point"] for hit in hits}
+    assert "CALC-CLOSED-INTERVAL" in codes
+    assert "ALG-DETERMINANT" not in codes
+
+
 def test_vocab_prompt_lists_every_code():
     vocab = load_vocab()
     text = prompts.user("verdict", question="q", answer="a", subject="数学", vocab="x")

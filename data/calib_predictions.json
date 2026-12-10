@@ -1,12 +1,12 @@
 {
   "model": "deepseek-chat",
-  "generated_at": "2026-12-10T13:47:38+00:00",
+  "generated_at": "2026-12-10T14:09:34+00:00",
   "items": [
     {
       "id": "calib-01",
       "is_correct": false,
       "error_type": "logic_gap",
-      "summary": "第二步只比较了端点 x=2，漏掉端点 x=-1（f(-1)=6），闭区间最值须比较两端点与顶点，最大值应为 6。",
+      "summary": "只比较了顶点和右端点，漏掉左端点 f(-1)=6，最大值应为 6 而非 3",
       "steps": 2,
       "knowledge_points": [
         "CALC-CLOSED-INTERVAL",
@@ -31,7 +31,7 @@
       "id": "calib-02",
       "is_correct": false,
       "error_type": "formula_misuse",
-      "summary": "按第一行展开时，代数余子式的符号应为 (-1)^(i+j)，第二、三项符号写错，正确应为 1·(-24) - 2·(-20) + 3·(-5) = -24+40-15 = 1。",
+      "summary": "按第一行展开时，第二项代数余子式符号应为负，即 -2×(0×0-4×5)，学生误写为 +2×(...)，导致结果错误。",
       "steps": 1,
       "knowledge_points": [
         "ALG-DETERMINANT"
@@ -47,7 +47,7 @@
       "id": "calib-03",
       "is_correct": false,
       "error_type": "concept_confusion",
-      "summary": "第1步把检测准确率99%直接当作阳性者患病概率，混淆了P(阳性|患病)与P(患病|阳性)，应用贝叶斯公式计算得约9%。",
+      "summary": "第1步把检测准确率99%直接当作阳性者患病概率，混淆了P(阳性|患病)与P(患病|阳性)，应使用贝叶斯公式结合患病率0.1%计算。",
       "steps": 1,
       "knowledge_points": [
         "PROB-BAYES",
@@ -67,9 +67,9 @@
     {
       "id": "calib-04",
       "is_correct": false,
-      "error_type": "logic_gap",
-      "summary": "第三步只算出驻点函数值就断定极大极小均为2，未用二阶导或一阶导符号判定极值性质，应验证f''(0)<0为极大、f''(2)>0为极小。",
-      "steps": 3,
+      "error_type": "concept_confusion",
+      "summary": "求出驻点后未用二阶导或一阶导符号判定极值性质，直接断言极大极小值均为2，实际上x=0为极大值2、x=2为极小值-2。",
+      "steps": 2,
       "knowledge_points": [
         "CALC-DERIV-EXTREMUM"
       ],
@@ -81,6 +81,10 @@
         {
           "knowledge_point": "CALC-DERIV-EXTREMUM",
           "text": "求 f(x)=x+4/x 在区间 [1,4] 上的最小值。"
+        },
+        {
+          "knowledge_point": "CALC-CLOSED-INTERVAL",
+          "text": "求 f(x)=x^3-6x^2+9x 在区间 [0,4] 上的最大值与最小值。"
         }
       ]
     },
@@ -88,11 +92,10 @@
       "id": "calib-05",
       "is_correct": false,
       "error_type": "logic_gap",
-      "summary": "第二步取 x=-2 违背定义域 x>0，应只取 x=2，最小值为 f(2)=4。",
+      "summary": "第二步取 x=-2 违背定义域 x>0，应取 x=2，最小值为 4。",
       "steps": 2,
       "knowledge_points": [
-        "CALC-DERIV-EXTREMUM",
-        "CALC-CLOSED-INTERVAL"
+        "CALC-DERIV-EXTREMUM"
       ],
       "similar": [
         {
@@ -100,12 +103,12 @@
           "text": "求 f(x)=x+4/x 在区间 [1,4] 上的最小值。"
         },
         {
-          "knowledge_point": "CALC-CLOSED-INTERVAL",
-          "text": "求 f(x)=x^2-4x+1 在区间 [0,3] 上的最大值与最小值。"
-        },
-        {
           "knowledge_point": "CALC-DERIV-EXTREMUM",
           "text": "求 f(x)=x^3-12x 在区间 [-3,3] 上的最大值与最小值。"
+        },
+        {
+          "knowledge_point": "CALC-CLOSED-INTERVAL",
+          "text": "求 f(x)=x^2-4x+1 在区间 [0,3] 上的最大值与最小值。"
         }
       ]
     }

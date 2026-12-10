@@ -24,7 +24,9 @@ _BANK_FILE = _DIR / "questions.json"
 _STRIP = re.compile(r"[\s，。；：、（）()【】\[\]？?！!·,.;:]+")
 _KP_WEIGHT = 3.0
 _TEXT_WEIGHT = 0.8
-_MIN_SCORE = 1.0
+# 0.1 对应题干 bigram 相似度约 0.125：考点相同或题干明显相似才召回。
+# 之前是 1.0，而纯题干得分最高只有 0.8，导致「题干相似度」永远不生效。
+_MIN_SCORE = 0.1
 
 
 def _normalize(text: str) -> str:
