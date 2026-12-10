@@ -1,0 +1,113 @@
+{
+  "model": "deepseek-chat",
+  "generated_at": "2026-12-10T13:47:38+00:00",
+  "items": [
+    {
+      "id": "calib-01",
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "summary": "第二步只比较了端点 x=2，漏掉端点 x=-1（f(-1)=6），闭区间最值须比较两端点与顶点，最大值应为 6。",
+      "steps": 2,
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "similar": [
+        {
+          "knowledge_point": "CALC-CLOSED-INTERVAL",
+          "text": "求 f(x)=x^2-4x+1 在区间 [0,3] 上的最大值与最小值。"
+        },
+        {
+          "knowledge_point": "CALC-DERIV-EXTREMUM",
+          "text": "求 f(x)=x^3-12x 在区间 [-3,3] 上的最大值与最小值。"
+        },
+        {
+          "knowledge_point": "CALC-CLOSED-INTERVAL",
+          "text": "求 f(x)=x^3-6x^2+9x 在区间 [0,4] 上的最大值与最小值。"
+        }
+      ]
+    },
+    {
+      "id": "calib-02",
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "summary": "按第一行展开时，代数余子式的符号应为 (-1)^(i+j)，第二、三项符号写错，正确应为 1·(-24) - 2·(-20) + 3·(-5) = -24+40-15 = 1。",
+      "steps": 1,
+      "knowledge_points": [
+        "ALG-DETERMINANT"
+      ],
+      "similar": [
+        {
+          "knowledge_point": "ALG-DETERMINANT",
+          "text": "计算四阶行列式 D=|1 2 3 4; 2 3 4 1; 3 4 1 2; 4 1 2 3|。"
+        }
+      ]
+    },
+    {
+      "id": "calib-03",
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "summary": "第1步把检测准确率99%直接当作阳性者患病概率，混淆了P(阳性|患病)与P(患病|阳性)，应用贝叶斯公式计算得约9%。",
+      "steps": 1,
+      "knowledge_points": [
+        "PROB-BAYES",
+        "PROB-CONDITIONAL"
+      ],
+      "similar": [
+        {
+          "knowledge_point": "PROB-BAYES",
+          "text": "袋中有 3 白 2 黑，不放回取两次，求第二次取到白球的概率。"
+        },
+        {
+          "knowledge_point": "PROB-CONDITIONAL",
+          "text": "已知 P(A)=0.5，P(B|A)=0.4，求 P(AB)。"
+        }
+      ]
+    },
+    {
+      "id": "calib-04",
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "summary": "第三步只算出驻点函数值就断定极大极小均为2，未用二阶导或一阶导符号判定极值性质，应验证f''(0)<0为极大、f''(2)>0为极小。",
+      "steps": 3,
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "similar": [
+        {
+          "knowledge_point": "CALC-DERIV-EXTREMUM",
+          "text": "求 f(x)=x^3-12x 在区间 [-3,3] 上的最大值与最小值。"
+        },
+        {
+          "knowledge_point": "CALC-DERIV-EXTREMUM",
+          "text": "求 f(x)=x+4/x 在区间 [1,4] 上的最小值。"
+        }
+      ]
+    },
+    {
+      "id": "calib-05",
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "summary": "第二步取 x=-2 违背定义域 x>0，应只取 x=2，最小值为 f(2)=4。",
+      "steps": 2,
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "CALC-CLOSED-INTERVAL"
+      ],
+      "similar": [
+        {
+          "knowledge_point": "CALC-DERIV-EXTREMUM",
+          "text": "求 f(x)=x+4/x 在区间 [1,4] 上的最小值。"
+        },
+        {
+          "knowledge_point": "CALC-CLOSED-INTERVAL",
+          "text": "求 f(x)=x^2-4x+1 在区间 [0,3] 上的最大值与最小值。"
+        },
+        {
+          "knowledge_point": "CALC-DERIV-EXTREMUM",
+          "text": "求 f(x)=x^3-12x 在区间 [-3,3] 上的最大值与最小值。"
+        }
+      ]
+    }
+  ]
+}
