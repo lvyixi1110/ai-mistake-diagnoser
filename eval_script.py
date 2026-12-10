@@ -1,0 +1,248 @@
+#!/usr/bin/env python3
+"""50 道高数评测集：结构校验 + 错因辨别一致率评测。
+
+用法（在仓库根目录执行）：
+
+    python eval_script.py                  # 只校验数据集；有预测缓存时顺带算一致率
+    python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
+    python eval_script.py --limit 5        # 先跑前 5 题试水（省钱）
+    python eval_script.py --predictions data/eval_predictions.json
+
+--run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
+每次调用都会产生费用：错题会走 verdict + steps 两次模型调用。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_DATASET = ROOT / "data" / "eval_dataset.json"
+DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.json"
+
+# 数据集里是中文错因，ai/ 链路返回的是契约里的英文 code。
+ERROR_TYPES = {
+    "concept_confusion": "概念混淆",
+    "formula_misuse": "公式误用",
+    "logic_gap": "逻辑漏洞",
+    "calculation_slip": "计算笔误",
+    "misreading": "审题错误",
+}
+CN_TO_CODE = {cn: code for code, cn in ERROR_TYPES.items()}
+
+
+def load_dataset(path: Path) -> list[dict[str, Any]]:
+    with path.open(encoding="utf-8") as handle:
+        data = json.load(handle)
+    if isinstance(data, dict) and "items" in data:
+        data = data["items"]
+    if not isinstance(data, list):
+        raise SystemExit(f"{path} 顶层必须是 JSON 数组。")
+    return data
+
+
+def validate(items: list[dict[str, Any]]) -> list[str]:
+    problems: list[str] = []
+    ids = [item.get("id") for item in items]
+    if len(ids) != len(set(ids)):
+        problems.append("存在重复 id。")
+    if ids != list(range(1, len(items) + 1)):
+        problems.append(f"id 不是从 1 开始的连续整数：{ids[:5]}...")
+
+    for item in items:
+        qid = item.get("id")
+        for field in ("question", "wrong_solution", "standard_solution"):
+            if not str(item.get(field, "")).strip():
+                problems.append(f"id={qid} 的 {field} 为空。")
+        error_type = item.get("error_type")
+        if error_type not in CN_TO_CODE:
+            problems.append(f"id={qid} 的 error_type 不在五类之内：{error_type!r}")
+        points = item.get("knowledge_point")
+        if not isinstance(points, list) or not points:
+            problems.append(f"id={qid} 的 knowledge_point 必须是非空数组。")
+        elif len(points) > 3:
+            problems.append(f"id={qid} 的 knowledge_point 超过 3 个。")
+    return problems
+
+
+def print_summary(items: list[dict[str, Any]]) -> None:
+    print(f"数据集: {DEFAULT_DATASET.relative_to(ROOT).as_posix()}")
+    print(f"题数: {len(items)}")
+    print("错因分布:")
+    counts = Counter(item["error_type"] for item in items)
+    for code, cn in ERROR_TYPES.items():
+        print(f"  {cn:<4} {counts.get(cn, 0):>3}")
+    points = {point for item in items for point in item["knowledge_point"]}
+    print(f"知识点标签: {len(points)} 个去重")
+
+
+def load_env() -> None:
+    """.env 里的变量补进 os.environ；已存在的环境变量优先。"""
+    env_file = ROOT / ".env"
+    if not env_file.exists():
+        return
+    for line in env_file.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.split("=", 1)
+        key, value = key.strip(), value.strip().strip('"').strip("'")
+        if key and value and key not in os.environ:
+            os.environ[key] = value
+
+
+def build_client():
+    from ai.client import LLMClient
+
+    api_key = os.environ.get("LLM_API_KEY", "").strip()
+    base_url = os.environ.get("LLM_BASE_URL", "").strip()
+    model = os.environ.get("LLM_MODEL", "").strip()
+    if not (api_key and base_url and model):
+        raise SystemExit(
+            "未配置模型：请在 .env 里填 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL，"
+            "再运行 python eval_script.py --run-model。"
+        )
+    json_mode = os.environ.get("LLM_JSON_MODE", "true").strip().lower() != "false"
+    return LLMClient(base_url=base_url, api_key=api_key, model=model, json_mode=json_mode)
+
+
+def run_model(items: list[dict[str, Any]], client, limit: int | None) -> list[dict[str, Any]]:
+    from ai.pipeline import diagnose
+
+    targets = items[:limit] if limit else items
+    predictions: list[dict[str, Any]] = []
+    for index, item in enumerate(targets, start=1):
+        try:
+            result = diagnose.run(
+                question=item["question"],
+                answer=item["wrong_solution"],
+                client=client,
+                need_similar=False,
+            )
+            prediction = {
+                "id": item["id"],
+                "error_type": result.verdict["error_type"],
+                "knowledge_points": [p["code"] for p in result.knowledge_points],
+            }
+        except Exception as exc:  # 单题失败不中断整轮
+            prediction = {"id": item["id"], "error_type": None, "error": str(exc)}
+        predictions.append(prediction)
+        if index % 10 == 0 or index == len(targets):
+            print(f"  已跑 {index}/{len(targets)} 题")
+    return predictions
+
+
+def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) -> None:
+    payload = {
+        "model": model,
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "items": predictions,
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+
+
+def load_predictions(path: Path) -> list[dict[str, Any]] | None:
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding="utf-8"))
+    if isinstance(data, dict):
+        data = data.get("items", [])
+    return data
+
+
+def report_agreement(
+    items: list[dict[str, Any]], predictions: list[dict[str, Any]], model: str | None
+) -> None:
+    by_id = {p.get("id"): p for p in predictions}
+    total = len(items)
+    matched = 0
+    missing = 0
+    confusion: Counter[tuple[str, str]] = Counter()
+
+    for item in items:
+        prediction = by_id.get(item["id"])
+        if not prediction or not prediction.get("error_type"):
+            missing += 1
+            continue
+        predicted = prediction["error_type"]
+        predicted_cn = ERROR_TYPES.get(predicted, predicted)
+        if predicted_cn == item["error_type"]:
+            matched += 1
+        else:
+            confusion[(item["error_type"], predicted_cn)] += 1
+
+    if model:
+        print(f"模型: {model}")
+    if missing:
+        print(f"未取到有效预测: {missing} 题（其余统计按全部 {total} 题计算）")
+    rate = matched / total * 100 if total else 0.0
+    print(f"错因辨别一致率: {matched}/{total} = {rate:.2f}%")
+
+    if confusion:
+        print("主要分歧（人工 → AI）:")
+        for (gold, predicted), count in confusion.most_common(5):
+            print(f"  {gold} → {predicted}: {count} 题")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="50 道高数评测集校验与错因一致率评测")
+    parser.add_argument("--dataset", type=Path, default=DEFAULT_DATASET)
+    parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
+    parser.add_argument("--run-model", action="store_true", help="调真实模型跑评测并写预测缓存")
+    parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，用于试水")
+    return parser.parse_args()
+
+
+def main() -> int:
+    args = parse_args()
+    if not args.dataset.exists():
+        print(f"找不到数据集: {args.dataset}", file=sys.stderr)
+        return 1
+
+    items = load_dataset(args.dataset)
+    print("=" * 46)
+    print("50 道高数评测集 · 校验与评测")
+    print("=" * 46)
+    print_summary(items)
+
+    problems = validate(items)
+    if problems:
+        print(f"\n校验失败（{len(problems)} 项）:")
+        for problem in problems[:20]:
+            print(f"  - {problem}")
+        return 1
+    print("校验: 通过（id 连续、字段完整、错因五类之内）")
+
+    predictions = load_predictions(args.predictions)
+    model = None
+    if args.run_model:
+        load_env()
+        client = build_client()
+        model = getattr(client, "model", None)
+        print("\n开始调用真实模型（每题判错会调用 2 次）...")
+        predictions = run_model(items, client, args.limit)
+        save_predictions(predictions, args.predictions, model or "")
+        print(f"预测已写入 {args.predictions.relative_to(ROOT).as_posix()}")
+    elif predictions:
+        model = "缓存预测"
+        print(f"\n读取预测缓存: {args.predictions.relative_to(ROOT).as_posix()}")
+
+    print()
+    if predictions:
+        report_agreement(items, predictions, model)
+    else:
+        print("未找到模型预测，跳过一致率统计。")
+        print("要得到真实基线，先配好 .env 再运行：python eval_script.py --run-model")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
