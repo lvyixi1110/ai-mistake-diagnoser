@@ -264,8 +264,11 @@ def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) 
                 f"本次只有 {len(predictions)} 条。试水请用 --limit（会自动写到单独文件）。"
             )
             return False
+    from ai.prompts import PROMPT_VERSION
+
     payload = {
         "model": model,
+        "prompt_version": PROMPT_VERSION,
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "items": predictions,
     }

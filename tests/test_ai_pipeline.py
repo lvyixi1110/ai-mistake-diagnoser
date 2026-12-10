@@ -90,12 +90,12 @@ def test_bank_excludes_original_question_and_respects_k(bank):
     assert all(hit["text"] != question for hit in hits)
 
 
-def test_bank_recalls_similar_text_even_without_same_kp():
+def test_bank_only_crosses_kp_for_near_identical_text():
     bank = QuestionBank(
         [
             {"text": "求 f(x)=x^3-3x^2+2 的极值。", "knowledge_point": "CALC-DERIV-EXTREMUM"},
-            {"text": "求 f(x)=x^2-2x+3 在区间 [-1,2] 上的最大值与最小值。", "knowledge_point": "CALC-CLOSED-INTERVAL"},
-            {"text": "求三阶行列式的值。", "knowledge_point": "ALG-DETERMINANT"},
+            {"text": "求 f(x)=x^3-3x^2+3 的极值。", "knowledge_point": "CALC-CLOSED-INTERVAL"},
+            {"text": "求极限 lim(x→0) (1-cos x)/x^2。", "knowledge_point": "CALC-LIMIT-EQUIV"},
         ]
     )
     hits = bank.search(
@@ -104,8 +104,10 @@ def test_bank_recalls_similar_text_even_without_same_kp():
         k=3,
     )
     codes = {hit["knowledge_point"] for hit in hits}
+    # 题干近乎相同 → 跨考点也召回
     assert "CALC-CLOSED-INTERVAL" in codes
-    assert "ALG-DETERMINANT" not in codes
+    # 只是模板词相似（求极限 / lim / x→）→ 不召回
+    assert "CALC-LIMIT-EQUIV" not in codes
 
 
 def test_vocab_prompt_lists_every_code():

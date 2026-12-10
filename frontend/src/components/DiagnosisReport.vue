@@ -84,11 +84,11 @@ const secondaryLabels = computed(() =>
     <div class="card">
       <div class="card-head">
         <h2>相似练习</h2>
-        <span class="hint">{{ similarQuestions.length ? '同考点，暂不提供答案' : '暂无匹配' }}</span>
+        <span class="hint">{{ similarQuestions.length ? '相关练习，暂不提供答案' : '暂无匹配' }}</span>
       </div>
       <SimilarQuestions v-if="similarQuestions.length" :questions="similarQuestions" />
       <p v-else class="empty">
-        这道题暂未匹配到同考点的练习题（题库仍在扩充）。可先按上面的分步对照复盘，
+        这道题暂未匹配到相关练习题（题库仍在扩充）。可先按上面的分步对照复盘，
         再把这道题存进错题本，等同类题出现时对比着看。
       </p>
     </div>

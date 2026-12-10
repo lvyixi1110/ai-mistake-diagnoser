@@ -12,7 +12,7 @@
 
     LLM_API_KEY=sk-xxx            # ← 【待 AI 负责人填】真实密钥，空着会在这里直接报错退出
     LLM_BASE_URL=https://api.deepseek.com/v1   # 或豆包 / 通义等 OpenAI 兼容端点
-    LLM_MODEL=deepseek-flash      # 服务商与型号见 Issue #10 决策
+    LLM_MODEL=deepseek-chat       # 与评测基线保持一致，见 Issue #10 决策
 
 可选：
     LLM_JSON_MODE=true            # 端点不认 response_format 时设 false
@@ -113,7 +113,7 @@ def _build_client() -> LLMClient:
     if not base_url:
         missing.append("LLM_BASE_URL（如 https://api.deepseek.com/v1）")
     if not model or model == "stub":
-        missing.append("LLM_MODEL（如 deepseek-flash，见 Issue #10）")
+        missing.append("LLM_MODEL（如 deepseek-chat，见 Issue #10）")
     if missing:
         print("❌ 缺少配置，无法走真实链路：")
         for item in missing:
@@ -122,7 +122,7 @@ def _build_client() -> LLMClient:
         print("请在 backend/.env 里填好这三个变量后重试，例如：")
         print("   LLM_API_KEY=sk-xxx")
         print("   LLM_BASE_URL=https://api.deepseek.com/v1")
-        print("   LLM_MODEL=deepseek-flash")
+        print("   LLM_MODEL=deepseek-chat")
         sys.exit(2)
 
     return LLMClient(

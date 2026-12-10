@@ -9,6 +9,8 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from ai.prompts import PROMPT_VERSION
+
 DEFAULT_DATABASE_URL = "sqlite:///./data/app.db"
 
 
@@ -29,7 +31,8 @@ class Settings(BaseSettings):
     # reasoning 模型默认关思考链，把 token 配额留给 JSON；需要思考链的端点设 false
     # 默认 False：不注入 thinking 参数，保持对任意 OpenAI 兼容端点的兼容性。
     llm_thinking_disabled: bool = False
-    prompt_version: str = "v0.2.0"
+    # 与真实链路共用同一个版本号，避免 health / 演示数据落后于提示词文件
+    prompt_version: str = PROMPT_VERSION
 
     # 存储：SQLite 文件路径，形如 sqlite:///./data/app.db
     database_url: str = DEFAULT_DATABASE_URL
