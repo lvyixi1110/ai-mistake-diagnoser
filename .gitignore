@@ -10,9 +10,6 @@ data/out_*.json
 *.sqlite
 *.db
 
-# 本地工作数据目录
-.workbuddy/
-
 # Python
 __pycache__/
 *.py[cod]
