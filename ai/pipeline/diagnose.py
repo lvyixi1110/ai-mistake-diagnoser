@@ -64,7 +64,8 @@ def run(
             subject=_SUBJECT_LABELS.get(subject, subject),
             vocab=prompt_lines(vocab),
         ),
-        max_tokens=900,
+        # 默认已禁用思考链（见 client 的 thinking_disabled），2000 留足 JSON 余量。
+        max_tokens=2000,
     )
     verdict = normalize_verdict(verdict_raw)
 
@@ -80,7 +81,7 @@ def run(
                 error_type=verdict["error_type"],
                 summary=verdict["summary"],
             ),
-            max_tokens=1800,
+            max_tokens=2000,
         )
         steps = normalize_steps(steps_raw.get("steps"), error_step_no=verdict["error_step_no"])
 

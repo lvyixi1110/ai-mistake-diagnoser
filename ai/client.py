@@ -42,6 +42,7 @@ class LLMClient:
         timeout: float = 30.0,
         temperature: float = 0.2,
         json_mode: bool = True,
+        thinking_disabled: bool = True,
         http: httpx.Client | None = None,
     ) -> None:
         if not base_url.strip():
@@ -53,6 +54,10 @@ class LLMClient:
         self.temperature = temperature
         # 部分兼容实现不认 response_format，可在 .env 里关掉，改由提示词约束 JSON
         self.json_mode = json_mode
+        # reasoning 模型默认会先输出思考链再输出 JSON，思考链常达 1000+ token，
+        # 会把 max_tokens 配额吃光导致 JSON 截断。诊断链路只要结构化 JSON 判定，
+        # 不需要思考链，所以默认禁用；需要思考链的端点可设 false。
+        self.thinking_disabled = thinking_disabled
         self._http = http
         self.last_usage: dict[str, Any] = {}
 
@@ -68,6 +73,9 @@ class LLMClient:
         }
         if self.json_mode:
             payload["response_format"] = {"type": "json_object"}
+        # DeepSeek 等 reasoning 模型：显式关掉思考链，把全部配额留给 JSON 输出。
+        if self.thinking_disabled:
+            payload["thinking"] = {"type": "disabled"}
 
         headers = {
             "Authorization": f"Bearer {self.api_key}",
