@@ -42,7 +42,7 @@ class LLMClient:
         timeout: float = 30.0,
         temperature: float = 0.2,
         json_mode: bool = True,
-        thinking_disabled: bool = True,
+        thinking_disabled: bool = False,
         http: httpx.Client | None = None,
     ) -> None:
         if not base_url.strip():
@@ -55,8 +55,9 @@ class LLMClient:
         # 部分兼容实现不认 response_format，可在 .env 里关掉，改由提示词约束 JSON
         self.json_mode = json_mode
         # reasoning 模型默认会先输出思考链再输出 JSON，思考链常达 1000+ token，
-        # 会把 max_tokens 配额吃光导致 JSON 截断。诊断链路只要结构化 JSON 判定，
-        # 不需要思考链，所以默认禁用；需要思考链的端点可设 false。
+        # 会把 max_tokens 配额吃光导致 JSON 截断。是否关闭思考链由调用方决定：
+        # 默认 False（不注入 thinking 参数，保持端点兼容），用 reasoning 模型时
+        # 可在 .env 里设 LLM_THINKING_DISABLED=true 打开。
         self.thinking_disabled = thinking_disabled
         self._http = http
         self.last_usage: dict[str, Any] = {}
@@ -129,7 +130,16 @@ class LLMClient:
 
         self.last_usage = data.get("usage") or {}
         choices = data.get("choices") or []
-        content = ((choices[0] if choices else {}).get("message") or {}).get("content") or ""
+        choice = choices[0] if choices else {}
+        # 输出被 max_tokens 截断时，模型会给 finish_reason="length" 而不是正常结束。
+        # 不读它的话，截断的 JSON 会在 _loads 里报「不是合法 JSON」，看日志的人会去
+        # 查提示词/模型/JSON 模式，而真因是配额不够。这里把真因点出来。
+        if choice.get("finish_reason") == "length":
+            raise LLMFormatError(
+                "模型输出被 max_tokens 截断（finish_reason=length）："
+                "请调大 max_tokens，或对 reasoning 模型开启 LLM_THINKING_DISABLED 关闭思考链。"
+            )
+        content = (choice.get("message") or {}).get("content") or ""
         if isinstance(content, list):  # 少数实现把 content 拆成多段
             content = "".join(
                 part.get("text", "") for part in content if isinstance(part, dict)

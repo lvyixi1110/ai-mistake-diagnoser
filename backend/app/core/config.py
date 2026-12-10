@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     # 部分 OpenAI 兼容端点不认 response_format，关掉后由提示词约束 JSON
     llm_json_mode: bool = True
     # reasoning 模型默认关思考链，把 token 配额留给 JSON；需要思考链的端点设 false
-    llm_thinking_disabled: bool = True
+    # 默认 False：不注入 thinking 参数，保持对任意 OpenAI 兼容端点的兼容性。
+    llm_thinking_disabled: bool = False
     prompt_version: str = "v0.2.0"
 
     # 存储：SQLite 文件路径，形如 sqlite:///./data/app.db

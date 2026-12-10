@@ -103,7 +103,7 @@ def _build_client() -> LLMClient:
     json_mode = os.environ.get("LLM_JSON_MODE", "true").strip().lower() not in {
         "false", "0", "no", "off",
     }
-    thinking_disabled = os.environ.get("LLM_THINKING_DISABLED", "true").strip().lower() not in {
+    thinking_disabled = os.environ.get("LLM_THINKING_DISABLED", "false").strip().lower() not in {
         "false", "0", "no", "off",
     }
 
