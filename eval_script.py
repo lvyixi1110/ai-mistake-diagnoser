@@ -26,6 +26,8 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASET = ROOT / "data" / "eval_dataset.json"
 DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.json"
+DEFAULT_CALIBRATION = ROOT / "data" / "samples" / "calibration" / "calib-set.jsonl"
+DEFAULT_CALIB_PREDICTIONS = ROOT / "data" / "calib_predictions.json"
 
 # 数据集里是中文错因，ai/ 链路返回的是契约里的英文 code。
 ERROR_TYPES = {
@@ -146,6 +148,94 @@ def run_model(items: list[dict[str, Any]], client, limit: int | None) -> list[di
     return predictions
 
 
+def load_calibration(path: Path) -> list[dict[str, Any]]:
+    items = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            items.append(json.loads(line))
+    return items
+
+
+def run_calibration(items: list[dict[str, Any]], client) -> list[dict[str, Any]]:
+    from ai.pipeline import diagnose
+
+    results: list[dict[str, Any]] = []
+    for index, item in enumerate(items, start=1):
+        try:
+            result = diagnose.run(
+                question=item["question"]["text"],
+                answer=item["student_answer"]["text"],
+                client=client,
+                need_similar=True,
+            )
+            record = {
+                "id": item["id"],
+                "is_correct": result.verdict["is_correct"],
+                "error_type": result.verdict["error_type"],
+                "summary": result.verdict["summary"],
+                "steps": len(result.steps),
+                "knowledge_points": [p["code"] for p in result.knowledge_points],
+                "similar": [
+                    {"knowledge_point": p.get("knowledge_point", ""), "text": p.get("text", "")[:80]}
+                    for p in result.similar_questions
+                ],
+            }
+        except Exception as exc:  # 单题失败不中断
+            record = {"id": item["id"], "error": str(exc)}
+        results.append(record)
+        print(f"  已跑 {index}/{len(items)} 题")
+    return results
+
+
+def report_calibration(
+    calibration: list[dict[str, Any]], predictions: list[dict[str, Any]], model: str | None
+) -> None:
+    by_id = {p.get("id"): p for p in predictions}
+    error_hits = primary_hits = top3_hits = 0
+    similar_counts: list[int] = []
+    failed = 0
+
+    print(f"{'题号':<10}{'错因一致':<8}{'primary':<8}{'Top-3':<7}{'相似题':<5}")
+    for item in calibration:
+        record = by_id.get(item["id"]) or {}
+        if record.get("error") or "error_type" not in record:
+            failed += 1
+            print(f"{item['id']:<10}{'调用失败':<8}")
+            continue
+        gold = item["label"]
+        gold_error = ERROR_TYPES.get(gold["error_type"], gold["error_type"])
+        predicted_error = ERROR_TYPES.get(record.get("error_type"), record.get("error_type"))
+        error_ok = predicted_error == gold_error
+        points = record.get("knowledge_points") or []
+        primary_ok = bool(points) and points[0] == gold["knowledge_points"][0]
+        top3_ok = gold["knowledge_points"][0] in points[:3]
+        similar_counts.append(len(record.get("similar") or []))
+        error_hits += error_ok
+        primary_hits += primary_ok
+        top3_hits += top3_ok
+        print(
+            f"{item['id']:<10}{'是' if error_ok else '否':<9}{'是' if primary_ok else '否':<9}"
+            f"{'是' if top3_ok else '否':<8}{len(record.get('similar') or []):<5}"
+        )
+
+    total = len(calibration)
+    def ratio(n: int) -> str:
+        return f"{n}/{total} = {n / total * 100:.2f}%" if total else "0/0"
+
+    if model:
+        print(f"\n模型: {model}")
+    if failed:
+        print(f"调用失败: {failed} 题")
+    print(f"错因辨别一致率: {ratio(error_hits)}")
+    print(f"primary 知识点一致率: {ratio(primary_hits)}")
+    print(f"知识点 Top-3 命中率: {ratio(top3_hits)}")
+    if similar_counts:
+        print(
+            f"相似题: 平均 {sum(similar_counts) / len(similar_counts):.1f} 道，"
+            f"满 3 道的题 {sum(1 for n in similar_counts if n >= 3)}/{len(similar_counts)}"
+        )
+
+
 def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) -> None:
     payload = {
         "model": model,
@@ -226,11 +316,45 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
     parser.add_argument("--run-model", action="store_true", help="调真实模型跑评测并写预测缓存")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，用于试水")
+    parser.add_argument("--calibration", action="store_true", help="改用 5 道校准题，测知识点与 RAG")
+    parser.add_argument("--calib-set", type=Path, default=DEFAULT_CALIBRATION)
+    parser.add_argument("--calib-predictions", type=Path, default=DEFAULT_CALIB_PREDICTIONS)
     return parser.parse_args()
+
+
+def run_calibration_mode(args: argparse.Namespace) -> int:
+    if not args.calib_set.exists():
+        print(f"找不到校准集: {args.calib_set}", file=sys.stderr)
+        return 1
+    calibration = load_calibration(args.calib_set)
+    print("=" * 46)
+    print("5 道校准题 · 真实诊断（含知识点与相似题）")
+    print("=" * 46)
+
+    predictions, model = load_predictions(args.calib_predictions)
+    if args.run_model:
+        load_env()
+        client = build_client()
+        model = getattr(client, "model", None)
+        print("开始调用真实模型（含 RAG 相似题）...")
+        predictions = run_calibration(calibration, client)
+        save_predictions(predictions, args.calib_predictions, model or "")
+        print(f"结果已写入 {args.calib_predictions.relative_to(ROOT).as_posix()}")
+    elif predictions:
+        print(f"读取结果缓存: {args.calib_predictions.relative_to(ROOT).as_posix()}")
+    else:
+        print("未找到校准结果，先运行：python eval_script.py --calibration --run-model")
+        return 0
+
+    print()
+    report_calibration(calibration, predictions, model)
+    return 0
 
 
 def main() -> int:
     args = parse_args()
+    if args.calibration:
+        return run_calibration_mode(args)
     if not args.dataset.exists():
         print(f"找不到数据集: {args.dataset}", file=sys.stderr)
         return 1

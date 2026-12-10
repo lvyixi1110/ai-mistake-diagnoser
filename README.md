@@ -140,9 +140,9 @@
 | 交付物 | 说明 | 当前位置 / 状态（12/05） |
 | --- | --- | --- |
 | B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式可用，**同源部署路径未做**（#35 N1） |
-| AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；代码路径已通，**真实模型未验证**（#35 W1） |
-| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/samples/`](data/samples/) 的规范与 5 道校准题已就绪，50 题 12/09 冻结（#14 · #35 ALL-1） |
-| 评测报告 | 按第 8 节四项指标出具的评测结果 | `docs/eval-report.md` **未开始**（#18 · #35 W5） |
+| AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；真实链路已用 `deepseek-chat` 跑通，见 [`docs/eval-report.md`](docs/eval-report.md) |
+| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 31 / 全对 19），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46） |
+| 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出首版基线（2026-12-10，deepseek-chat）（#18 · #46） |
 | 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 已有（#12 文档部分待评审）；立项书为外部文档，不在仓库内 |
 
 ## 8. 测试与评价方法
@@ -157,6 +157,8 @@
 | 相似题考点匹配度 | 推荐习题与目标考点的匹配程度 | 待补充 |
 
 > 上述指标的通过阈值立项书未给出：由 #17 在 12/08 前定稿后回填本表，评测脚本见 #18。在此之前四项均为「待补充」，**任何「指标达标」的说法都还不成立**。
+>
+> **首次真实基线（2026-12-10，`deepseek-chat`）**：错因一致率 18/31 = 58.06%；全对样本误报率 7/19 = 36.84%；漏报 0/31；对错判断准确率 43/50 = 86.00%；校准 5 题 primary 知识点 5/5、Top-3 5/5。详见 [`docs/eval-report.md`](docs/eval-report.md)，复现命令 `python eval_script.py`。
 
 ## 9. 目录结构
 
@@ -166,10 +168,11 @@
 ai-mistake-diagnoser/
 ├── README.md
 ├── .github/               # Issue / PR 模板
-├── docs/                  # 契约、词表、回归清单；标注规范与评测报告待建
+├── docs/                  # 契约、词表、规范、回归清单、评测报告
 │   ├── api-contract.md    # 诊断服务接口契约（v0.1 草案）
 │   ├── knowledge-points.md # 知识点词表 v0.1（12 个 code）
-│   └── manual-test.md     # 手工回归清单（37 条）
+│   ├── manual-test.md     # 手工回归清单（37 条）
+│   └── eval-report.md     # 真实模型基线（2026-12-10）
 ├── backend/               # FastAPI 服务
 │   ├── app/
 │   │   ├── main.py        # 应用入口、路由注册
@@ -189,13 +192,14 @@ ai-mistake-diagnoser/
 │   │   ├── components/    # 报告主体、分步对照、知识点标签、相似题卡片
 │   │   └── api/           # 契约封装的请求层
 │   └── package.json
-├── data/                  # ⚠️ 尚未建立，12/09 前建成（#14）
-│   ├── raw/               # 原始题目与错解（不入版本库）
-│   ├── labeled/           # 人工标注的错因与知识点
-│   └── samples/           # 50 道评测样例
+├── data/                  # 评测数据（#14）
+│   ├── eval_dataset.json  # 50 道高数评测集（错题 31 / 全对 19）
+│   ├── eval_predictions.json  # deepseek-chat 50 题判定缓存
+│   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
+│   └── samples/           # 标注规范、5 道校准题
+├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
 ├── tests/                 # 单元测试与用例（43 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）
-                           # eval.py（四项指标评测）待建，见 #18
 ```
 
 > 📄 **接口契约见 [`docs/api-contract.md`](docs/api-contract.md)**。前后端解耦以此为准：前端可先用契约中的示例响应做 Mock，后端可实现返回假数据的版本。
