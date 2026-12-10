@@ -1,0 +1,369 @@
+{
+  "model": "deepseek-chat",
+  "generated_at": "2026-12-10T13:29:55+00:00",
+  "items": [
+    {
+      "id": 1,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 2,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "UNMAPPED",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 3,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST"
+      ]
+    },
+    {
+      "id": 4,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 5,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 6,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 7,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 8,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 9,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 10,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 11,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 12,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 13,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN",
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 14,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST"
+      ]
+    },
+    {
+      "id": 15,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 16,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 17,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 18,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 19,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 20,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST"
+      ]
+    },
+    {
+      "id": 21,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 22,
+      "error_type": null,
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 23,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 24,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 25,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 26,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 27,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED",
+        "CALC-INTEGRAL-SUBST"
+      ]
+    },
+    {
+      "id": 28,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 29,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 30,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 31,
+      "error_type": null,
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 32,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS"
+      ]
+    },
+    {
+      "id": 33,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 34,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "UNMAPPED",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 35,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 36,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 37,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 38,
+      "error_type": null,
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 39,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 40,
+      "error_type": null,
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 41,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 42,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 43,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 44,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 45,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 46,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST"
+      ]
+    },
+    {
+      "id": 47,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 48,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 49,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "UNMAPPED"
+      ]
+    },
+    {
+      "id": 50,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    }
+  ]
+}

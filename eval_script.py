@@ -149,13 +149,13 @@ def save_predictions(predictions: list[dict[str, Any]], path: Path, model: str) 
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def load_predictions(path: Path) -> list[dict[str, Any]] | None:
+def load_predictions(path: Path) -> tuple[list[dict[str, Any]] | None, str | None]:
     if not path.exists():
-        return None
+        return None, None
     data = json.loads(path.read_text(encoding="utf-8"))
     if isinstance(data, dict):
-        data = data.get("items", [])
-    return data
+        return data.get("items", []), data.get("model")
+    return data, None
 
 
 def report_agreement(
@@ -164,15 +164,23 @@ def report_agreement(
     by_id = {p.get("id"): p for p in predictions}
     total = len(items)
     matched = 0
-    missing = 0
+    failed = 0
+    judged_correct = 0
+    both_wrong = 0
     confusion: Counter[tuple[str, str]] = Counter()
 
     for item in items:
         prediction = by_id.get(item["id"])
-        if not prediction or not prediction.get("error_type"):
-            missing += 1
+        if not prediction or prediction.get("error"):
+            failed += 1
             continue
-        predicted = prediction["error_type"]
+        predicted = prediction.get("error_type")
+        if not predicted:
+            # error_type 为 null 是模型的合法结论：它认为这份解法全对。
+            judged_correct += 1
+            confusion[(item["error_type"], "判为全对")] += 1
+            continue
+        both_wrong += 1
         predicted_cn = ERROR_TYPES.get(predicted, predicted)
         if predicted_cn == item["error_type"]:
             matched += 1
@@ -181,10 +189,13 @@ def report_agreement(
 
     if model:
         print(f"模型: {model}")
-    if missing:
-        print(f"未取到有效预测: {missing} 题（其余统计按全部 {total} 题计算）")
+    print(f"有效预测: {total - failed}/{total} 题" + (f"（调用失败 {failed} 题）" if failed else ""))
+    if judged_correct:
+        print(f"AI 判为「全对」: {judged_correct} 题（人工标注为错题，计入不一致）")
     rate = matched / total * 100 if total else 0.0
     print(f"错因辨别一致率: {matched}/{total} = {rate:.2f}%")
+    if both_wrong and both_wrong != total:
+        print(f"仅统计双方均判错的题: {matched}/{both_wrong} = {matched / both_wrong * 100:.2f}%")
 
     if confusion:
         print("主要分歧（人工 → AI）:")
@@ -221,8 +232,7 @@ def main() -> int:
         return 1
     print("校验: 通过（id 连续、字段完整、错因五类之内）")
 
-    predictions = load_predictions(args.predictions)
-    model = None
+    predictions, model = load_predictions(args.predictions)
     if args.run_model:
         load_env()
         client = build_client()
@@ -232,7 +242,6 @@ def main() -> int:
         save_predictions(predictions, args.predictions, model or "")
         print(f"预测已写入 {args.predictions.relative_to(ROOT).as_posix()}")
     elif predictions:
-        model = "缓存预测"
         print(f"\n读取预测缓存: {args.predictions.relative_to(ROOT).as_posix()}")
 
     print()
