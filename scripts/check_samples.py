@@ -24,6 +24,10 @@ ERROR_TYPES = ("concept_confusion", "formula_misuse", "logic_gap", "calculation_
 SUBJECTS = ("math", "physics", "chemistry", "other")
 TOPICS = ("高数", "线代", "概率", "离散", "其他")
 REQUIRED = ("id", "source", "subject", "topic", "question", "student_answer", "label", "annotator", "annotated_at")
+# schema.json 里这两层都是 additionalProperties: false，多余字段会静默通过校验、
+# 再被下游（评测脚本、比对）当成不存在——所以在这里显式拦下。
+TOP_LEVEL_KEYS = REQUIRED + ("note",)
+LABEL_KEYS = ("is_correct", "error_step_no", "error_type", "secondary_types", "knowledge_points", "step_total")
 
 
 def load_vocab() -> set[str]:
@@ -56,6 +60,21 @@ def check_record(record: dict, vocab: set[str]) -> list[str]:
     if missing:
         return [f"{where}: 缺字段 {missing}"]
 
+    extra = [key for key in record if key not in TOP_LEVEL_KEYS and key != "__line__"]
+    if extra:
+        problems.append(f"{where}: 顶层有 schema 之外的字段 {extra}")
+
+    label = record["label"]
+    if not isinstance(label, dict):
+        return problems + [f"{where}: label 必须是对象，当前是 {type(label).__name__}"]
+
+    extra_label = [key for key in label if key not in LABEL_KEYS]
+    if extra_label:
+        problems.append(
+            f"{where}: label 内有 schema 之外的字段 {extra_label}"
+            f"（label 只允许 {list(LABEL_KEYS)}；说明性文字放顶层 note）"
+        )
+
     if record["subject"] not in SUBJECTS:
         problems.append(f"{where}: subject={record['subject']!r} 不在 {SUBJECTS}")
     if record["topic"] not in TOPICS:
@@ -65,7 +84,6 @@ def check_record(record: dict, vocab: set[str]) -> list[str]:
     if not str(record["student_answer"].get("text", "")).strip():
         problems.append(f"{where}: student_answer.text 为空")
 
-    label = record["label"]
     is_correct = label.get("is_correct")
     error_type = label.get("error_type")
     step_no = label.get("error_step_no")
