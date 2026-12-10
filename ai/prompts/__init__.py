@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-PROMPT_VERSION = "v0.2.0"
+PROMPT_VERSION = "v0.2.1"
 
 _DIR = Path(__file__).resolve().parent
 _PLACEHOLDER = re.compile(r"\{\{(\w+)\}\}")

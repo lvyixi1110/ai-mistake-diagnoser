@@ -10,7 +10,13 @@
       "重要极限"
     ],
     "standard_solution": "使用等价无穷小或重要极限。lim(x->0) (sin 3x)/x = lim(x->0) (3x)/x = 3。不能随便约分。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 2,
@@ -22,7 +28,13 @@
       "乘积求导法则"
     ],
     "standard_solution": "应用乘积求导法则 (uv)' = u'v + uv'。f'(x) = 2x*e^x + x^2*e^x。错解漏掉了后半部分。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 3,
@@ -34,7 +46,13 @@
       "基本积分公式"
     ],
     "standard_solution": "∫ (1/x) dx = ln|x| + C。不定积分必须加常数 C。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 4,
@@ -48,7 +66,13 @@
     ],
     "standard_solution": "因式分解 (x²−1)=(x−1)(x+1)，得 2；用洛必达法则同样正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 5,
@@ -60,7 +84,13 @@
       "复合函数求导法则"
     ],
     "standard_solution": "应用链式法则。y' = cos(x^2) * (x^2)' = cos(x^2) * 2x = 2x*cos(x^2)。错解漏掉了对内层函数求导。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 6,
@@ -72,7 +102,13 @@
       "函数单调性"
     ],
     "standard_solution": "f'(x) = 3x^2 - 3 > 0，解得 x > 1 或 x < -1。单调递增区间应为 (-∞, -1) 和 (1, +∞)。错解漏掉了一个区间。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 7,
@@ -84,7 +120,13 @@
       "换元积分法"
     ],
     "standard_solution": "令 u = x^2, du = 2x dx，则 x dx = du/2。原式 = 1/2 * ∫(0到1) e^u du = 1/2 * e^u |(0到1) = 1/2(e - 1)。错解漏掉了前面的系数 1/2。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 8,
@@ -98,7 +140,13 @@
     ],
     "standard_solution": "同除 x² 或两次洛必达都得 2，两种方法都正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 9,
@@ -111,7 +159,13 @@
     ],
     "standard_solution": "定义域 x>0，y'=1−1/x，x=1 时取极小值 1。未先写定义域不影响结论。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 10,
@@ -123,7 +177,13 @@
       "凑微分法"
     ],
     "standard_solution": "∫ cos(2x) dx = 1/2 * ∫ cos(2x) d(2x) = 1/2 * sin(2x) + C。错解漏掉了内层函数 2x 导数带来的 1/2 系数。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 11,
@@ -135,7 +195,13 @@
       "复合函数求导"
     ],
     "standard_solution": "对 x 求导时，e^y 是复合函数，导数为 e^y * y'。方程为 e^y * y' + y + x * y' = 0。代入 x=0, y=1: e*1*y' + 1 + 0 = 0，解得 y' = -1/e。错解忘记对 y 求导时要乘 y'。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 12,
@@ -149,7 +215,13 @@
     ],
     "standard_solution": "两次洛必达得 lim e^x/2 = 1/2，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 13,
@@ -162,7 +234,13 @@
       "幂指函数"
     ],
     "standard_solution": "这是幂指函数，不能用幂函数求导公式。两边取对数：ln y = x ln x。求导：y'/y = ln x + 1。所以 y' = x^x (ln x + 1)。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 14,
@@ -175,7 +253,13 @@
     ],
     "standard_solution": "x³ 是奇函数，对称区间积分为 0；直接计算同样正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 15,
@@ -187,7 +271,13 @@
       "极值判断"
     ],
     "standard_solution": "y' = 2(x-1)，当 x < 1 时 y' < 0，当 x > 1 时 y' > 0。函数先减后增，所以 x=1 是极小值点。错解混淆了极大值和极小值。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 16,
@@ -199,7 +289,13 @@
       "切线方程"
     ],
     "standard_solution": "y' = 2x，切线斜率 k = 2。切线方程为 y - 1 = 2(x - 1)，即 y = 2x - 1。错解将切线斜率当成了法线斜率（负倒数）。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 17,
@@ -211,7 +307,13 @@
       "凑微分法"
     ],
     "standard_solution": "令 u = 2x + 1，du = 2 dx，dx = du/2。原式 = ∫ u^3 * 1/2 du = 1/8 * u^4 + C = 1/8 * (2x + 1)^4 + C。错解忘记除以内层导数 2。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 18,
@@ -223,7 +325,13 @@
       "等价无穷小"
     ],
     "standard_solution": "当 x->0 时，1 - cos x ~ x^2/2。原式 = lim(x->0) (x^2/2) / x^2 = 1/2。错解记错了等价无穷小公式。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 19,
@@ -236,7 +344,13 @@
       "可导性"
     ],
     "standard_solution": "在 x=0 处，左导数 lim(x->0-) (|x|-0)/(x-0) = -1，右导数 lim(x->0+) (|x|-0)/(x-0) = 1。左右导数不相等，所以 f(x) 在 x=0 处不可导，f'(0) 不存在。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 20,
@@ -249,7 +363,13 @@
     ],
     "standard_solution": "原函数 1/3·x³，代入上下限得 26/3，计算正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 21,
@@ -263,7 +383,13 @@
     ],
     "standard_solution": "[(1+1/x)^x]² → e²，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 22,
@@ -276,7 +402,13 @@
     ],
     "standard_solution": "y' = 1/(1+x²)（x∈R），公式与结果均正确；原标注「漏写定义域」不成立。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 23,
@@ -288,7 +420,13 @@
       "分部积分法"
     ],
     "standard_solution": "使用分部积分法：∫ ln(x) dx = x*ln(x) - ∫ x * (1/x) dx = x*ln(x) - x + C。错解在第一步 u 和 v 的选择上混乱，计算完全错误。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 24,
@@ -300,7 +438,13 @@
       "级数收敛必要条件"
     ],
     "standard_solution": "通项趋于 0 是级数收敛的必要条件，非充分条件（如调和级数）。此处应使用 p-级数判别法，p=2 > 1，故级数收敛。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 25,
@@ -312,7 +456,13 @@
       "偏导数"
     ],
     "standard_solution": "求对 x 的偏导数时，将 y 视为常数。故 ∂z/∂x = 2x。错解没有理解偏导数的概念，把 y 也求导了。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 26,
@@ -325,7 +475,13 @@
       "等价无穷小"
     ],
     "standard_solution": "不能简单将 tan x 和 sin x 都替换为 x，因为它们相减时可能产生高阶无穷小。应使用泰勒展开：tan x = x + x^3/3 + o(x^3)，sin x = x - x^3/6 + o(x^3)。代入得原式 = 1/2。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 27,
@@ -338,7 +494,13 @@
     ],
     "standard_solution": "∫(−∞→0) e^x dx = lim(t→−∞)(1−e^t) = 1，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 28,
@@ -350,7 +512,13 @@
       "高阶导数"
     ],
     "standard_solution": "y' = 3x^2。y'' = (3x^2)' = 6x。错解忘记对常数 3 求导后不带入，多保留了一次幂次。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 29,
@@ -363,7 +531,13 @@
     ],
     "standard_solution": "y''=6x，x=0 两侧 y'' 变号，拐点为 (0,0)，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 30,
@@ -375,7 +549,13 @@
       "一阶线性微分方程"
     ],
     "standard_solution": "ln|y| = x + C1，所以 |y| = e^(x+C1) = e^(C1)*e^x，即 y = C*e^x（C为任意常数）。错解漏掉了积分常数 C。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 31,
@@ -388,7 +568,13 @@
     ],
     "standard_solution": "f'(x)=2x，f'(1)=2。多项式处处可导，无需额外验证；原标注不成立。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 32,
@@ -401,7 +587,13 @@
     ],
     "standard_solution": "∫x·e^x dx = x·e^x − ∫e^x dx = x·e^x − e^x + C，分部积分正确；原标注「未体现 u、v 选取」不构成错误。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 33,
@@ -413,7 +605,13 @@
       "等价无穷小"
     ],
     "standard_solution": "sin x ~ x 的前提是 x 趋于 0，但分母是 x^2，分子是 x。原式 = lim(x->0) (sin x / x) * (1/x) = 1 * ∞ = ∞。错解直接替换后得出 1/x，但未说明极限不存在（发散）。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 34,
@@ -426,7 +624,13 @@
       "左右导数"
     ],
     "standard_solution": "在 x=1 处，左导数：lim(x->1-) (|x-1|-0)/(x-1) = -1；右导数：lim(x->1+) (|x-1|-0)/(x-1) = 1。左右导数不相等，故在 x=1 处不可导。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 35,
@@ -438,7 +642,13 @@
       "基本积分公式"
     ],
     "standard_solution": "正确公式为 ∫ 1/(1+x^2) dx = arctan(x) + C。错解把 1/(1+x^2) 与 1/x 的积分混淆了。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 36,
@@ -451,7 +661,13 @@
     ],
     "standard_solution": "f'(x)=4x³，x<0 时递减、x>0 时递增，x=0 是极小值点，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 37,
@@ -464,7 +680,13 @@
       "指数函数导数"
     ],
     "standard_solution": "(a^x)' = a^x * ln(a)。故原式 = lim(x->0) a^x * ln(a) / 1 = ln(a)。错解忘记了指数函数的求导公式中要乘以 ln(a)。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 38,
@@ -477,7 +699,13 @@
     ],
     "standard_solution": "∫(0→π) sin x dx = [−cos x] = 2，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 39,
@@ -489,7 +717,13 @@
       "全微分"
     ],
     "standard_solution": "dz = (∂z/∂x)dx + (∂z/∂y)dy。∂z/∂x = 2xy，∂z/∂y = x^2。故 dz = 2xy dx + x^2 dy。错解在对 x 求偏导时漏掉了 y。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 40,
@@ -502,7 +736,13 @@
     ],
     "standard_solution": "|q|=1/2<1，和 = (1/2)/(1−1/2) = 1，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 41,
@@ -514,7 +754,13 @@
       "复合函数求导"
     ],
     "standard_solution": "应用链式法则，y' = e^(2x+1) * (2x+1)' = 2*e^(2x+1)。错解漏掉了内层函数的导数 2。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 42,
@@ -528,7 +774,13 @@
     ],
     "standard_solution": "洛必达法则或立方差公式都得 3，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 43,
@@ -541,7 +793,13 @@
       "降幂公式"
     ],
     "standard_solution": "使用降幂公式 cos^2(x) = (1 + cos 2x)/2。原式 = ∫ (1 + cos 2x)/2 dx = x/2 + (sin 2x)/4 + C。错解把积分当成了求导的逆运算，且三角函数积分不能直接套幂函数公式。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 44,
@@ -553,7 +811,13 @@
       "函数极值"
     ],
     "standard_solution": "y' = 2x - 4 = 0，得 x = 2。代入原函数：y(2) = 2^2 - 4(2) + 3 = -1。所以顶点坐标为 (2, -1)。错解求出 x 后忘记代回原函数求 y 值。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 45,
@@ -567,7 +831,13 @@
     ],
     "standard_solution": "洛必达得 lim sin x/1 = 0；用 1−cos x ~ x²/2 同样得 0，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 46,
@@ -580,7 +850,13 @@
     ],
     "standard_solution": "换元 u=ln x，得 ∫du/u = ln|ln x|+C，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 47,
@@ -592,7 +868,13 @@
       "链式法则"
     ],
     "standard_solution": "y' = 5(x^2 + 1)^4 * (x^2 + 1)' = 5(x^2 + 1)^4 * 2x = 10x(x^2 + 1)^4。错解漏掉了内层函数的导数。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 48,
@@ -605,7 +887,13 @@
       "莱布尼茨判别法"
     ],
     "standard_solution": "这是交错级数。满足 u_n = 1/n 单调递减且趋于 0，由莱布尼茨判别法，级数收敛。虽然结论正确，但必须使用交错级数的判别法，不能只看通项趋于 0。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 49,
@@ -617,7 +905,13 @@
       "二阶常系数齐次线性微分方程"
     ],
     "standard_solution": "特征方程 r^2 - 1 = 0 的根为 r1 = 1, r2 = -1。有两个不同的实根，通解为 y = C1*e^x + C2*e^(-x)。错解漏掉了 r=-1 的根。",
-    "is_correct": false
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   },
   {
     "id": 50,
@@ -630,6 +924,12 @@
     ],
     "standard_solution": "比较驻点 x=0（值 0）与端点 x=±1（值 1）：最小值 0，最大值 1，正确。",
     "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。"
+    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
   }
 ]

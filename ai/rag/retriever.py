@@ -1,8 +1,8 @@
-"""RAG 检索：从受控题库里捞同考点题。
+"""RAG 检索：从受控题库里捞相关题，同考点优先。
 
 一期不接向量库——题库只有几十道，先把「按知识点 + 题干相似度」做到可用，
 避免为了一次演示引入 embedding 服务和额外延迟。接口保持 `search(k=...)`，
-二期换向量检索时上层不用改。
+二期换向量检索时上层不用改。跨考点只收题干近乎相同的题，避免模板词误召回。
 
 关键约束：**必须排除原题本身**。上一版示例就出现过「相似题 = 同一道题改问法」，
 等于没换，评测时会被判为考点不匹配。
@@ -24,7 +24,9 @@ _BANK_FILE = _DIR / "questions.json"
 _STRIP = re.compile(r"[\s，。；：、（）()【】\[\]？?！!·,.;:]+")
 _KP_WEIGHT = 3.0
 _TEXT_WEIGHT = 0.8
-_MIN_SCORE = 1.0
+# 无考点匹配时，题干相似度必须过半才召回。0.3 左右会被「求极限」「lim(」「x→」
+# 这类模板词拉高，把解法完全不同的题混进来；有考点匹配则不受此限。
+_TEXT_ONLY_MIN_SIM = 0.5
 
 
 def _normalize(text: str) -> str:
@@ -74,7 +76,7 @@ class QuestionBank:
         exclude_text: str = "",
         k: int = 3,
     ) -> list[dict[str, Any]]:
-        """按知识点重合度 + 题干相似度排序，返回最多 k 条。"""
+        """同考点优先；没有同考点时，只在题干近乎相同时跨考点召回。"""
         if k <= 0:
             return []
         wanted = {code for code in knowledge_points if code and code != "UNMAPPED"}
@@ -84,12 +86,14 @@ class QuestionBank:
         for item in self._items:
             if excluded and _normalize(item["text"]) == excluded:
                 continue
-            score = 0.0
+            similarity = _similarity(item["text"], exclude_text)
             if item.get("knowledge_point") in wanted:
-                score += _KP_WEIGHT
-            score += _TEXT_WEIGHT * _similarity(item["text"], exclude_text)
-            if score >= _MIN_SCORE:
-                scored.append((score, item))
+                score = _KP_WEIGHT + _TEXT_WEIGHT * similarity
+            elif similarity >= _TEXT_ONLY_MIN_SIM:
+                score = _TEXT_WEIGHT * similarity
+            else:
+                continue
+            scored.append((score, item))
 
         scored.sort(key=lambda pair: (-pair[0], pair[1].get("difficulty", "")))
         return [
