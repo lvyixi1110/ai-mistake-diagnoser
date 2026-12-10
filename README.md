@@ -198,7 +198,7 @@ ai-mistake-diagnoser/
 │   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
 │   └── samples/           # 标注规范、5 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
-├── tests/                 # 单元测试与用例（43 个）
+├── tests/                 # 单元测试与用例（49 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）
 ```
 
@@ -285,7 +285,7 @@ pytest
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
-当前共 **43 个用例**：`test_contract` 20、`test_ai_pipeline` 15、`test_diagnose_real` 5、`test_knowledge_vocab` 3。其中 `test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动 skip。
+当前共 **49 个用例**：`test_contract` 20、`test_ai_pipeline` 15、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_sample_checks` 6。其中 `test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动 skip。
 
 ### 持续集成
 
