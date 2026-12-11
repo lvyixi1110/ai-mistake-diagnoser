@@ -59,8 +59,10 @@ def validate(items: list[dict[str, Any]]) -> list[str]:
     ids = [item.get("id") for item in items]
     if len(ids) != len(set(ids)):
         problems.append("存在重复 id。")
-    if ids != list(range(1, len(items) + 1)):
-        problems.append(f"id 不是从 1 开始的连续整数：{ids[:5]}...")
+    if any(not isinstance(qid, int) or qid < 1 for qid in ids):
+        problems.append("id 必须是正整数。")
+    if ids != sorted(ids):
+        problems.append(f"id 必须按升序排列（允许缺号）：{ids[:5]}...")
 
     for item in items:
         qid = item.get("id")
@@ -414,7 +416,7 @@ def main() -> int:
         for problem in problems[:20]:
             print(f"  - {problem}")
         return 1
-    print("校验: 通过（id 连续、字段完整、错因五类之内）")
+    print("校验: 通过（id 唯一且升序、字段完整、错因五类之内）")
 
     predictions, model = load_predictions(args.predictions)
     if args.run_model:
