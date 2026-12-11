@@ -269,7 +269,14 @@ def test_history_roundtrip(client):
 
     listed = client.get("/api/history?page=1&page_size=10")
     assert listed.status_code == 200
-    assert any(item["diagnosis_id"] == diagnosis_id for item in listed.json()["items"])
+    body = listed.json()
+    assert {"items", "total", "page", "page_size"} <= set(body.keys())
+    assert body["page"] == 1 and body["page_size"] == 10
+    hit = next(item for item in body["items"] if item["diagnosis_id"] == diagnosis_id)
+    # 契约 §4.2：列表项字段形状
+    assert {"diagnosis_id", "question_preview", "error_type", "is_correct", "summary", "created_at"} <= set(hit.keys())
+    assert isinstance(hit["is_correct"], bool)
+    assert len(hit["question_preview"]) <= 80
 
     fetched = client.get(f"/api/history/{diagnosis_id}")
     assert fetched.status_code == 200
@@ -277,6 +284,27 @@ def test_history_roundtrip(client):
 
     assert client.delete(f"/api/history/{diagnosis_id}").status_code == 204
     assert client.get(f"/api/history/{diagnosis_id}").status_code == 404
+
+
+def test_history_page_overflow_returns_empty_not_clamp(client):
+    """契约 §4.2：page 越界时返回空 items、total 仍为真实总数、page 原样回传，服务端不回退。"""
+    client.post("/api/diagnose", json=payload())
+    res = client.get("/api/history?page=99&page_size=10")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["items"] == []
+    assert body["page"] == 99
+    assert body["total"] >= 1
+
+
+def test_history_query_validation(client):
+    """契约 §4.2：page < 1 或 page_size 越界返回 400 INVALID_REQUEST（统一校验约定）。"""
+    r1 = client.get("/api/history?page=0")
+    assert r1.status_code == 400
+    assert r1.json()["error"]["code"] == "INVALID_REQUEST"
+    r2 = client.get("/api/history?page_size=101")
+    assert r2.status_code == 400
+    assert r2.json()["error"]["code"] == "INVALID_REQUEST"
 
 
 def test_summary_shape(client):

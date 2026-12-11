@@ -1,11 +1,15 @@
 """应用入口：uvicorn app.main:app --reload --port 8000"""
 
 import logging
+import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
 from app.api import diagnose, health, history
 from app.core.config import get_settings
@@ -73,3 +77,40 @@ app.add_exception_handler(Exception, unhandled_exception_handler)
 app.include_router(health.router, prefix="/api")
 app.include_router(diagnose.router, prefix="/api")
 app.include_router(history.router, prefix="/api")
+
+
+# ---------- 前端同源部署（N1） ----------
+# 生产形态：`cd frontend && npm run build` 产出 frontend/dist，由后端单端口直接托管。
+# 前端路由是 createWebHistory，直接刷新 /history、/report、/history/:id 这类
+# 子路由时，浏览器会向后端要对应路径的静态文件；这些路径在 dist 里并不存在，
+# 若不回落到 index.html 就会 404（见 docs/manual-test.md 已知问题 K1）。
+#
+# 开发期 dist 尚未构建时，跳过挂载，仍由 Vite 开发服务器（5173）经 CORS 代理访问。
+
+_DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
+
+if _DIST_DIR.is_dir() and (_DIST_DIR / "index.html").is_file():
+    app.mount(
+        "/assets",
+        StaticFiles(directory=_DIST_DIR / "assets"),
+        name="assets",
+    )
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def spa_fallback(full_path: str):
+        """SPA fallback：非 /api 的未知路径回落到 index.html，交给前端路由处理。
+
+        已挂载的 /assets 静态资源不会被此路由拦截（mount 优先于普通路由）；
+        真正的静态文件缺失时再回落到 index.html，由前端 :pathMatch(.*)* 重定向到 /。
+        """
+        candidate = _DIST_DIR / full_path
+        if candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(_DIST_DIR / "index.html")
+
+    logger.info("前端静态资源已挂载：dist=%s（单端口同源部署）", _DIST_DIR)
+else:
+    logger.info(
+        "未找到 frontend/dist（尚未 npm run build），跳过静态托管，"
+        "请用 Vite 开发服务器（5173）联调。"
+    )
