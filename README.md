@@ -141,7 +141,7 @@
 | --- | --- | --- |
 | B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式可用，**同源部署路径未做**（#35 N1） |
 | AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；真实链路已用 `deepseek-chat` 跑通，见 [`docs/eval-report.md`](docs/eval-report.md) |
-| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46） |
+| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46 · #53） |
 | 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出首版基线（2026-12-10，deepseek-chat）（#18 · #46） |
 | 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 已有（#12 文档部分待评审）；立项书为外部文档，不在仓库内 |
 
@@ -195,7 +195,7 @@ ai-mistake-diagnoser/
 │   │   └── api/           # 契约封装的请求层
 │   └── package.json
 ├── data/                  # 评测数据（#14）
-│   ├── eval_dataset.json  # 50 道高数评测集（错题 41 / 全对 9）
+│   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
 │   ├── eval_predictions.json  # deepseek-chat 50 题判定缓存
 │   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
 │   └── samples/           # 标注规范、5 道校准题
