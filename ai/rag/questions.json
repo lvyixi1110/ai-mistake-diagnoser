@@ -100,12 +100,12 @@
     "difficulty": "easy"
   },
   {
-    "text": "计算不定积分 ∫ x·e^(x^2) dx。",
+    "text": "计算不定积分 ∫ x·√(x^2+1) dx。",
     "knowledge_point": "CALC-INTEGRAL-SUBST",
     "difficulty": "medium"
   },
   {
-    "text": "计算不定积分 ∫ x·ln x dx。",
+    "text": "计算不定积分 ∫ x·sin x dx。",
     "knowledge_point": "CALC-INTEGRAL-PARTS",
     "difficulty": "medium"
   },
