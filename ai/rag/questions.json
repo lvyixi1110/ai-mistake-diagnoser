@@ -78,5 +78,45 @@
     "text": "判断下图是否存在欧拉回路，并说明理由。",
     "knowledge_point": "DISCRETE-GRAPH-EULER",
     "difficulty": "medium"
+  },
+  {
+    "text": "求 f(x)=x^3-3x^2+1 的极值。",
+    "knowledge_point": "CALC-DERIV-EXTREMUM",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求 f(x)=x^3-3x 在区间 [-2,2] 上的最大值与最小值。",
+    "knowledge_point": "CALC-CLOSED-INTERVAL",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求 y=ln(cos x) 的导数。",
+    "knowledge_point": "CALC-DERIV-CHAIN",
+    "difficulty": "easy"
+  },
+  {
+    "text": "求极限 lim(x→0) (1-cos 2x)/x^2。",
+    "knowledge_point": "CALC-LIMIT-EQUIV",
+    "difficulty": "easy"
+  },
+  {
+    "text": "计算不定积分 ∫ x·e^(x^2) dx。",
+    "knowledge_point": "CALC-INTEGRAL-SUBST",
+    "difficulty": "medium"
+  },
+  {
+    "text": "计算不定积分 ∫ x·ln x dx。",
+    "knowledge_point": "CALC-INTEGRAL-PARTS",
+    "difficulty": "medium"
+  },
+  {
+    "text": "计算三阶行列式 |2 1 0; 1 3 1; 0 1 2| 的值。",
+    "knowledge_point": "ALG-DETERMINANT",
+    "difficulty": "easy"
+  },
+  {
+    "text": "甲、乙两台机器产量分别占 60% 和 40%，次品率分别为 2% 和 5%。任取一件是次品，求它来自甲机器的概率。",
+    "knowledge_point": "PROB-BAYES",
+    "difficulty": "medium"
   }
 ]
