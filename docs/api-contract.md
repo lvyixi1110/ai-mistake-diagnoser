@@ -120,10 +120,10 @@
     }
   ],
   "meta": {
-    "model": "待定",
+    "model": "deepseek-chat",
     "latency_ms": 6120,
     "rag_hit_count": 4,
-    "prompt_version": "v0.2.0",
+    "prompt_version": "v0.2.1",
     "created_at": "2026-12-04T10:21:33+08:00",
     "fake_mode": false
   }
@@ -215,7 +215,6 @@
 
 | # | 待定内容 | 影响 |
 | --- | --- | --- |
-| 1 | 模型服务商与版本（`meta.model`） | AI 侧、成本 |
-| 2 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+| 1 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
 
-**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）。
+**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek `deepseek-chat`，OpenAI 兼容端点；预算与选型结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
