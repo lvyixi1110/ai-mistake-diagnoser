@@ -214,7 +214,6 @@
 | # | 待定内容 | 影响 |
 | --- | --- | --- |
 | 1 | 模型服务商与版本（`meta.model`） | AI 侧、成本 |
-| 2 | 知识点词表文件（`docs/knowledge-points.md`）尚未建立 | `knowledge_points[].code` 合法性 |
-| 3 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+| 2 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
 
-**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）。
+**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）。
