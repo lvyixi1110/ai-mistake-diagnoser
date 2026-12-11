@@ -129,26 +129,6 @@
     "topic": "高数"
   },
   {
-    "id": 8,
-    "question": "求极限: lim(x->∞) (2x^2 + 3x) / (x^2 - 1)",
-    "wrong_solution": "因为 x 趋近于无穷大，分子分母都趋近于无穷大，属于 ∞/∞ 型，使用洛必达法则。求导后得 lim(x->∞) (4x + 3) / (2x)，还是 ∞/∞，再求导得 lim(x->∞) 4 / 2 = 2。",
-    "error_type": null,
-    "knowledge_point": [
-      "极限计算",
-      "洛必达法则",
-      "多项式极限"
-    ],
-    "standard_solution": "同除 x² 或两次洛必达都得 2，两种方法都正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
     "id": 9,
     "question": "求函数 y = x - ln(x) 的极值。",
     "wrong_solution": "y' = 1 - 1/x。令 y' = 0，解得 x = 1。所以极小值为 y(1) = 1 - ln(1) = 1。",
@@ -168,24 +148,6 @@
     "topic": "高数"
   },
   {
-    "id": 10,
-    "question": "计算不定积分: ∫ cos(2x) dx",
-    "wrong_solution": "∫ cos(2x) dx = sin(2x) + C",
-    "error_type": "公式误用",
-    "knowledge_point": [
-      "不定积分",
-      "凑微分法"
-    ],
-    "standard_solution": "∫ cos(2x) dx = 1/2 * ∫ cos(2x) d(2x) = 1/2 * sin(2x) + C。错解漏掉了内层函数 2x 导数带来的 1/2 系数。",
-    "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
     "id": 11,
     "question": "已知隐函数方程 e^y + xy = e，求在点 (0, 1) 处的导数 y'。",
     "wrong_solution": "对方程两边求导：e^y + y + x*y' = 0。代入 x=0, y=1 得到 e + 1 + 0 = 0，即 e + 1 = 0，无解。",
@@ -196,26 +158,6 @@
     ],
     "standard_solution": "对 x 求导时，e^y 是复合函数，导数为 e^y * y'。方程为 e^y * y' + y + x * y' = 0。代入 x=0, y=1: e*1*y' + 1 + 0 = 0，解得 y' = -1/e。错解忘记对 y 求导时要乘 y'。",
     "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 12,
-    "question": "求极限: lim(x->0) (e^x - 1 - x) / x^2",
-    "wrong_solution": "使用洛必达法则，原式 = lim(x->0) (e^x - 1) / (2x) = lim(x->0) (e^x) / 2 = 1/2。",
-    "error_type": null,
-    "knowledge_point": [
-      "极限计算",
-      "洛必达法则",
-      "泰勒展开"
-    ],
-    "standard_solution": "两次洛必达得 lim e^x/2 = 1/2，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
     "source": {
       "name": "自编",
       "ref": "original"
@@ -298,24 +240,6 @@
     "topic": "高数"
   },
   {
-    "id": 17,
-    "question": "计算不定积分: ∫ (2x + 1)^3 dx",
-    "wrong_solution": "原式 = 1/4 * (2x + 1)^4 + C",
-    "error_type": "计算笔误",
-    "knowledge_point": [
-      "不定积分",
-      "凑微分法"
-    ],
-    "standard_solution": "令 u = 2x + 1，du = 2 dx，dx = du/2。原式 = ∫ u^3 * 1/2 du = 1/8 * u^4 + C = 1/8 * (2x + 1)^4 + C。错解忘记除以内层导数 2。",
-    "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
     "id": 18,
     "question": "求极限: lim(x->0) (1 - cos x) / x^2",
     "wrong_solution": "当 x->0 时，1 - cos x ~ x。所以原式 = lim(x->0) x / x^2 = lim(x->0) 1/x = ∞。",
@@ -345,64 +269,6 @@
     ],
     "standard_solution": "在 x=0 处，左导数 lim(x->0-) (|x|-0)/(x-0) = -1，右导数 lim(x->0+) (|x|-0)/(x-0) = 1。左右导数不相等，所以 f(x) 在 x=0 处不可导，f'(0) 不存在。",
     "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 20,
-    "question": "求函数 y = x^2 在区间 [1, 3] 上的定积分值。",
-    "wrong_solution": "∫(1到3) x^2 dx = (1/3)*x^3 = 1/3 * 3^3 - 1/3 * 1^3 = 9 - 1/3 = 26/3。",
-    "error_type": null,
-    "knowledge_point": [
-      "定积分",
-      "牛顿-莱布尼茨公式"
-    ],
-    "standard_solution": "原函数 1/3·x³，代入上下限得 26/3，计算正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 21,
-    "question": "求极限: lim(x->∞) (1 + 1/x)^(2x)",
-    "wrong_solution": "原式 = [(1 + 1/x)^x]^2 = e^2。",
-    "error_type": null,
-    "knowledge_point": [
-      "极限计算",
-      "重要极限",
-      "1的无穷次方型"
-    ],
-    "standard_solution": "[(1+1/x)^x]² → e²，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 22,
-    "question": "求导数 y = arctan(x) 的导函数。",
-    "wrong_solution": "y' = 1 / (1 + x^2)",
-    "error_type": null,
-    "knowledge_point": [
-      "导数计算",
-      "反三角函数导数"
-    ],
-    "standard_solution": "y' = 1/(1+x²)（x∈R），公式与结果均正确；原标注「漏写定义域」不成立。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
     "source": {
       "name": "自编",
       "ref": "original"
@@ -468,7 +334,7 @@
     "id": 26,
     "question": "求极限: lim(x->0) (tan x - sin x) / x^3",
     "wrong_solution": "原式 = lim(x->0) (x - x) / x^3 = 0",
-    "error_type": "逻辑漏洞",
+    "error_type": "公式误用",
     "knowledge_point": [
       "极限计算",
       "泰勒展开",
@@ -521,25 +387,6 @@
     "topic": "高数"
   },
   {
-    "id": 29,
-    "question": "求曲线 y = x^3 - 3x 的拐点。",
-    "wrong_solution": "y' = 3x^2 - 3，y'' = 6x。令 y'' = 0 得 x = 0。所以拐点为 (0, 0)。",
-    "error_type": null,
-    "knowledge_point": [
-      "导数应用",
-      "函数凹凸性"
-    ],
-    "standard_solution": "y''=6x，x=0 两侧 y'' 变号，拐点为 (0,0)，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
     "id": 30,
     "question": "求解微分方程: dy/dx = y",
     "wrong_solution": "分离变量 dy/y = dx，积分得 ln|y| = x，所以 y = e^x。",
@@ -550,25 +397,6 @@
     ],
     "standard_solution": "ln|y| = x + C1，所以 |y| = e^(x+C1) = e^(C1)*e^x，即 y = C*e^x（C为任意常数）。错解漏掉了积分常数 C。",
     "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 31,
-    "question": "已知 f(x) = x^2，求 f'(1) 的值。",
-    "wrong_solution": "f'(x) = 2x，所以 f'(1) = 2(1) = 2。",
-    "error_type": null,
-    "knowledge_point": [
-      "导数计算",
-      "导数定义"
-    ],
-    "standard_solution": "f'(x)=2x，f'(1)=2。多项式处处可导，无需额外验证；原标注不成立。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
     "source": {
       "name": "自编",
       "ref": "original"
@@ -643,25 +471,6 @@
     ],
     "standard_solution": "正确公式为 ∫ 1/(1+x^2) dx = arctan(x) + C。错解把 1/(1+x^2) 与 1/x 的积分混淆了。",
     "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 36,
-    "question": "判断函数 f(x) = x^4 在 x=0 处是否为极值点。",
-    "wrong_solution": "f'(x) = 4x^3，令 f'(x) = 0 得 x = 0。所以 x=0 是极值点。",
-    "error_type": null,
-    "knowledge_point": [
-      "导数应用",
-      "极值判定"
-    ],
-    "standard_solution": "f'(x)=4x³，x<0 时递减、x>0 时递增，x=0 是极小值点，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
     "source": {
       "name": "自编",
       "ref": "original"
@@ -745,44 +554,6 @@
     "topic": "高数"
   },
   {
-    "id": 41,
-    "question": "求导数 y = e^(2x+1)。",
-    "wrong_solution": "y' = e^(2x+1)",
-    "error_type": "公式误用",
-    "knowledge_point": [
-      "导数计算",
-      "复合函数求导"
-    ],
-    "standard_solution": "应用链式法则，y' = e^(2x+1) * (2x+1)' = 2*e^(2x+1)。错解漏掉了内层函数的导数 2。",
-    "is_correct": false,
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 42,
-    "question": "求极限: lim(x->1) (x^3 - 1)/(x - 1)",
-    "wrong_solution": "属于 0/0 型，洛必达法则得 lim(x->1) 3x^2 / 1 = 3。",
-    "error_type": null,
-    "knowledge_point": [
-      "极限计算",
-      "因式分解",
-      "洛必达法则"
-    ],
-    "standard_solution": "洛必达法则或立方差公式都得 3，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
     "id": 43,
     "question": "求积分 ∫ cos^2(x) dx",
     "wrong_solution": "原式 = (1/3) * cos^3(x) + C",
@@ -832,43 +603,6 @@
     "standard_solution": "洛必达得 lim sin x/1 = 0；用 1−cos x ~ x²/2 同样得 0，正确。",
     "is_correct": true,
     "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 46,
-    "question": "计算不定积分 ∫ 1/(x*ln x) dx",
-    "wrong_solution": "原式 = ln|ln x| + C",
-    "error_type": null,
-    "knowledge_point": [
-      "不定积分",
-      "换元积分法"
-    ],
-    "standard_solution": "换元 u=ln x，得 ∫du/u = ln|ln x|+C，正确。",
-    "is_correct": true,
-    "note": "复核：结果正确、关键推理无实质错误，按标注规范 §3 判为全对。",
-    "source": {
-      "name": "自编",
-      "ref": "original"
-    },
-    "subject": "math",
-    "topic": "高数"
-  },
-  {
-    "id": 47,
-    "question": "求导数 y = (x^2 + 1)^5。",
-    "wrong_solution": "y' = 5(x^2 + 1)^4",
-    "error_type": "公式误用",
-    "knowledge_point": [
-      "导数计算",
-      "链式法则"
-    ],
-    "standard_solution": "y' = 5(x^2 + 1)^4 * (x^2 + 1)' = 5(x^2 + 1)^4 * 2x = 10x(x^2 + 1)^4。错解漏掉了内层函数的导数。",
-    "is_correct": false,
     "source": {
       "name": "自编",
       "ref": "original"
@@ -931,5 +665,258 @@
     },
     "subject": "math",
     "topic": "高数"
+  },
+  {
+    "id": 51,
+    "question": "解不等式: x^2 - 5x + 6 > 0。",
+    "wrong_solution": "因式分解得 (x-2)(x-3) > 0，所以 x > 3。",
+    "error_type": "逻辑漏洞",
+    "knowledge_point": [
+      "不等式",
+      "因式分解"
+    ],
+    "standard_solution": "(x-2)(x-3) > 0 的解为 x < 2 或 x > 3。错解只取了 x > 3，漏掉 x < 2 这一支。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 52,
+    "question": "判断 f(x) = 1/x 在其定义域上的单调性。",
+    "wrong_solution": "f'(x) = -1/x^2 < 0，所以 f(x) 在其定义域上单调递减。",
+    "error_type": "概念混淆",
+    "knowledge_point": [
+      "函数单调性",
+      "导数应用",
+      "定义域"
+    ],
+    "standard_solution": "f'(x) < 0 只能说明 f 在 (-∞,0) 和 (0,+∞) 上分别递减。定义域不连通，不能合并成“在定义域上递减”（如 f(-1)=-1 < f(1)=1）。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 53,
+    "question": "判断 f(x) = x^3 在 R 上的单调性。",
+    "wrong_solution": "f'(x) = 3x^2，f'(0) = 0，所以 f(x) 在 R 上不是单调递增的。",
+    "error_type": "概念混淆",
+    "knowledge_point": [
+      "函数单调性",
+      "导数应用"
+    ],
+    "standard_solution": "f'(x)=3x^2 ≥ 0，且只在 x=0 处为 0。导数在孤立点为 0 不破坏单调性，f(x)=x^3 在 R 上严格递增。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 54,
+    "question": "计算反常积分: ∫(-1到1) 1/x^2 dx。",
+    "wrong_solution": "原函数为 -1/x，代入上下限得 (-1/1) - (-1/(-1)) = -1 - 1 = -2。",
+    "error_type": "公式误用",
+    "knowledge_point": [
+      "反常积分",
+      "牛顿-莱布尼茨公式"
+    ],
+    "standard_solution": "x=0 是瑕点，不能直接用牛顿-莱布尼茨公式；∫(0到1) 1/x^2 dx 发散，故原积分发散。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 55,
+    "question": "求 f(x) = x^2 - 4x + 3 在区间 [0,3] 上的最大值。",
+    "wrong_solution": "f'(x) = 2x - 4 = 0，得 x = 2。f(2) = -1，所以最大值是 -1。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "闭区间最值",
+      "二次函数"
+    ],
+    "standard_solution": "题目要求最大值，需比较驻点与端点：f(0)=3，f(2)=-1，f(3)=0，最大值为 3。错解把最小值当成了最大值。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 56,
+    "question": "已知 a < 0，求 a + 1/a 的最大值。",
+    "wrong_solution": "由均值不等式，a + 1/a ≥ 2√(a·1/a) = 2，所以最大值是 2。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "均值不等式",
+      "不等式"
+    ],
+    "standard_solution": "a<0 时 a+1/a ≤ -2，最大值是 -2（a=-1 取到）。错解忽略 a<0，套用了 a>0 时的方向。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 57,
+    "question": "求函数 y = ln(x-1) 的定义域。",
+    "wrong_solution": "对数要求真数大于 0，所以 x > 0，定义域为 (0, +∞)。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "函数定义域",
+      "对数函数"
+    ],
+    "standard_solution": "真数是 x-1，需 x-1>0，即 x>1。错解把真数 x-1 看成了 x。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 58,
+    "question": "已知 f(x) = x^2，求 f'(3)。",
+    "wrong_solution": "f(3) = 3^2 = 9，所以 f'(3) = 9。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "导数计算",
+      "导数定义"
+    ],
+    "standard_solution": "应先求导再代入：f'(x)=2x，f'(3)=6。错解把“求导数”看成了“求函数值”。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 59,
+    "question": "求函数 y = |x-2| 的单调递增区间。",
+    "wrong_solution": "当 x<2 时 y=2-x，当 x>2 时 y=x-2，所以递增区间是 (-∞, 2]。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "函数单调性",
+      "绝对值函数"
+    ],
+    "standard_solution": "x>2 时 y=x-2 递增，递增区间是 [2,+∞)；(-∞,2] 是递减区间。错解看反了增减。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 60,
+    "question": "求 z = x^2·y 在点 (1,2) 处对 y 的偏导数 ∂z/∂y。",
+    "wrong_solution": "∂z/∂x = 2xy，代入 (1,2) 得 4，所以 ∂z/∂y = 4。",
+    "error_type": "审题错误",
+    "knowledge_point": [
+      "偏导数",
+      "多元函数微分"
+    ],
+    "standard_solution": "对 y 求偏导时 x 视为常数：∂z/∂y = x^2，在 (1,2) 处为 1。错解求成了对 x 的偏导数。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 61,
+    "question": "求 f(x) = x^3 - 3x 在区间 [-1,3] 上的最大值。",
+    "wrong_solution": "f'(x) = 3x^2 - 3，令其为 0 得 x=±1。f(1)=-2，f(-1)=2，所以最大值是 2。",
+    "error_type": "逻辑漏洞",
+    "knowledge_point": [
+      "闭区间最值",
+      "导数应用"
+    ],
+    "standard_solution": "还需比较端点：f(3)=18，所以最大值是 18。错解只比较了驻点，漏掉端点这一来源。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "高数"
+  },
+  {
+    "id": 62,
+    "question": "解方程: |x-2| = 3。",
+    "wrong_solution": "x-2 = 3，所以 x = 5。",
+    "error_type": "逻辑漏洞",
+    "knowledge_point": [
+      "绝对值方程",
+      "分类讨论"
+    ],
+    "standard_solution": "|x-2|=3 等价于 x-2=3 或 x-2=-3，解为 x=5 或 x=-1。错解漏掉了 x-2=-3 这一支。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 63,
+    "question": "证明：对任意正整数 n，n^2 + n 是偶数。",
+    "wrong_solution": "n=1 时 1+1=2 是偶数，n=2 时 4+2=6 是偶数，所以对任意正整数 n，n^2+n 都是偶数。",
+    "error_type": "逻辑漏洞",
+    "knowledge_point": [
+      "证明方法",
+      "因式分解"
+    ],
+    "standard_solution": "验证两个特例不能代替一般证明。应分解 n^2+n=n(n+1)：相邻两整数必有一偶，故乘积为偶数。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
+  },
+  {
+    "id": 64,
+    "question": "证明：若 n^2 是偶数，则 n 是偶数。",
+    "wrong_solution": "设 n=2k，则 n^2=4k^2 是偶数，所以 n 是偶数。",
+    "error_type": "逻辑漏洞",
+    "knowledge_point": [
+      "反证法",
+      "奇偶性"
+    ],
+    "standard_solution": "这是循环论证：要证 n 为偶数，却一开始就设 n=2k。应反证：若 n 为奇数，设 n=2k+1，则 n^2=4k^2+4k+1 为奇数，矛盾。",
+    "is_correct": false,
+    "source": {
+      "name": "自编",
+      "ref": "original"
+    },
+    "subject": "math",
+    "topic": "其他"
   }
 ]
