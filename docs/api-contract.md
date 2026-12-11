@@ -202,19 +202,41 @@
 
 ### 4.1 `GET /api/health`
 
-健康检查，无参数。
+健康检查，无参数。返回服务当前状态，供联调/排障判断「此刻诊断接口会返回什么」。
 
 **响应 `200`**
 
 ```json
-{ "status": "ok" }
+{
+  "status": "ok",
+  "pipeline_ready": true,
+  "fake_mode": false,
+  "model": "deepseek-flash",
+  "prompt_version": "v0.2.1"
+}
 ```
 
-> 字段会随实现扩展（如 `pipeline_ready` / `fake_mode` / `model`），前端**不得**依赖 `status` 之外的字段做业务判断。
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| `status` | string | 是 | 恒为 `"ok"`；健康与否以此字段为准 |
+| `pipeline_ready` | bool | 是 | 真实诊断链路是否已接入（代码常量） |
+| `fake_mode` | bool | 是 | **此刻**是否返回演示数据（没配密钥或显式 `FAKE_MODE=true`） |
+| `model` | string | 是 | 当前配置的模型名（未配置时可能为空串） |
+| `prompt_version` | string | 是 | 当前提示词版本 |
+
+**三态判定**（三个字段组合起来才能判断服务处在哪个状态）：
+
+| `fake_mode` | `pipeline_ready` | 含义 |
+| --- | --- | --- |
+| `true` | — | 返回演示数据（没配密钥，或显式 `FAKE_MODE=true`） |
+| `false` | `false` | 配了密钥但真链路没接，`/api/diagnose` 返回 501 |
+| `false` | `true` | 真实链路 |
+
+> `fake_mode` 必须与 `/api/diagnose` 响应里的 `meta.fake_mode` 一致；两处说法不一致时，以本接口为准排查配置。
 
 ### 4.2 `GET /api/history`
 
-错题列表（分页），按创建时间倒序。
+错题列表（分页），按写入顺序倒序（`id DESC`）。
 
 **查询参数**
 
@@ -245,7 +267,7 @@
 
 | 字段 | 类型 | 必有 | 说明 |
 | --- | --- | --- | --- |
-| `items[]` | object[] | 是 | 列表项，按创建时间倒序 |
+| `items[]` | object[] | 是 | 列表项，按写入顺序倒序（`id DESC`） |
 | `items[].diagnosis_id` | string | 是 | 记录 ID，拼接详情接口路径 |
 | `items[].question_preview` | string | 是 | 题面预览，**截断到 80 字** |
 | `items[].error_type` | enum \| null | 是 | 五类错因之一；判对（`is_correct=true`）时为 `null` |
