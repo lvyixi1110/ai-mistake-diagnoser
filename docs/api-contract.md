@@ -195,15 +195,155 @@
 
 > **文案口径**：召回有两条路径——命中考点时按考点直接召回；未命中考点时，题干相似度需 ≥ 0.5 才召回。因此降级文案用「相关练习题」而不写「同考点练习」：返回结果可能跨考点。这条只约束呈现文案，不改接口字段。
 
-## 4. 其他接口（占位，待细化）
+## 4. 历史与统计接口
 
-| 方法 | 路径 | 用途 | 状态 |
+> 本节为「错题本」与「简版报告」的数据来源。所有接口**不做鉴权**（一期无账号体系，见 §1）。
+> 存储为 SQLite 单文件（`data/app.db`），记录被删除时为**软删除**（`deleted_at` 打标，物理保留）。
+
+### 4.1 `GET /api/health`
+
+健康检查，无参数。返回服务当前状态，供联调/排障判断「此刻诊断接口会返回什么」。
+
+**响应 `200`**
+
+```json
+{
+  "status": "ok",
+  "pipeline_ready": true,
+  "fake_mode": false,
+  "model": "deepseek-chat",
+  "prompt_version": "v0.2.1"
+}
+```
+
+| 字段 | 类型 | 必有 | 说明 |
 | --- | --- | --- | --- |
-| `GET` | `/api/health` | 健康检查，返回 `{"status":"ok"}` | 本期实现 |
-| `GET` | `/api/history` | 错题列表（分页） | 待细化 |
-| `GET` | `/api/history/{id}` | 单条错题详情 | 待细化 |
-| `DELETE` | `/api/history/{id}` | 删除错题 | 待细化 |
-| `GET` | `/api/report/summary` | 个人错题简版报告（薄弱点统计） | 待细化 |
+| `status` | string | 是 | 恒为 `"ok"`；健康与否以此字段为准 |
+| `pipeline_ready` | bool | 是 | 真实诊断链路是否已接入（代码常量） |
+| `fake_mode` | bool | 是 | **此刻**是否返回演示数据（没配密钥或显式 `FAKE_MODE=true`） |
+| `model` | string | 是 | 当前配置的模型名（未配置时可能为空串） |
+| `prompt_version` | string | 是 | 当前提示词版本 |
+
+**三态判定**（三个字段组合起来才能判断服务处在哪个状态）：
+
+| `fake_mode` | `pipeline_ready` | 含义 |
+| --- | --- | --- |
+| `true` | — | 返回演示数据（没配密钥，或显式 `FAKE_MODE=true`） |
+| `false` | `false` | 配了密钥但真链路没接，`/api/diagnose` 返回 501 |
+| `false` | `true` | 真实链路 |
+
+> `fake_mode` 必须与 `/api/diagnose` 响应里的 `meta.fake_mode` 一致；两处说法不一致时，以本接口为准排查配置。
+
+### 4.2 `GET /api/history`
+
+错题列表（分页），按写入顺序倒序（`id DESC`）。
+
+**查询参数**
+
+| 参数 | 类型 | 必填 | 缺省 | 说明 |
+| --- | --- | --- | --- | --- |
+| `page` | int | 否 | `1` | 页码，`≥1`；小于 1 返回 400 `INVALID_REQUEST` |
+| `page_size` | int | 否 | `20` | 每页条数，`1–100`；越界返回 400 `INVALID_REQUEST` |
+
+**响应 `200`**
+
+```json
+{
+  "items": [
+    {
+      "diagnosis_id": "dg_20261204_0001",
+      "question_preview": "求函数 f(x)=x^3-3x^2+2 在区间 [-1,4] 上的最大值与最小值。",
+      "error_type": "logic_gap",
+      "is_correct": false,
+      "summary": "第 3 步漏掉端点 x=4，最大值算成 2（实际 18）。",
+      "created_at": "2026-12-04T10:21:33+08:00"
+    }
+  ],
+  "total": 11,
+  "page": 1,
+  "page_size": 20
+}
+```
+
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| `items[]` | object[] | 是 | 列表项，按写入顺序倒序（`id DESC`） |
+| `items[].diagnosis_id` | string | 是 | 记录 ID，拼接详情接口路径 |
+| `items[].question_preview` | string | 是 | 题面预览，**截断到 80 字** |
+| `items[].error_type` | enum \| null | 是 | 五类错因之一；判对（`is_correct=true`）时为 `null` |
+| `items[].is_correct` | bool | 是 | 该次解法最终是否正确 |
+| `items[].summary` | string | 是 | 一句话结论 |
+| `items[].created_at` | string | 是 | ISO 8601 带时区 |
+| `total` | int | 是 | 未删除记录总数（供前端算总页数） |
+| `page` | int | 是 | 原样回传请求的页码 |
+| `page_size` | int | 是 | 原样回传请求的每页条数 |
+
+**分页越界行为**：`page` 超过最后一页时返回 `items: []`（空数组）、`total` 仍为真实总数、`page` 原样回传，**服务端不回退**。前端负责在页码越界时回退到最后一页（见 `docs/manual-test.md` K2）。
+
+### 4.3 `GET /api/history/{diagnosis_id}`
+
+单条错题详情，返回**完整诊断结果**（与 `POST /api/diagnose` 的 `200` 响应同构，见 §3）。
+
+**路径参数**
+
+| 参数 | 类型 | 必填 | 说明 |
+| --- | --- | --- | --- |
+| `diagnosis_id` | string | 是 | 记录 ID |
+
+**响应 `200`**：`DiagnoseResponse` 完整结构（含 `request_id` / `verdict` / `steps` / `knowledge_points` / `similar_questions` / `meta`），字段定义见 §3。
+
+**错误**
+
+| HTTP | `error.code` | 说明 | `retryable` |
+| --- | --- | --- | --- |
+| 404 | `NOT_FOUND` | 记录不存在或已删除 | false |
+
+### 4.4 `DELETE /api/history/{diagnosis_id}`
+
+删除单条错题（**软删除**，`deleted_at` 打标，不出现在列表/详情/统计中）。
+
+**路径参数**：同 4.3。
+
+**响应 `204`**：无响应体（成功）。
+
+**错误**
+
+| HTTP | `error.code` | 说明 | `retryable` |
+| --- | --- | --- | --- |
+| 404 | `NOT_FOUND` | 记录不存在或已删除 | false |
+
+> 幂等说明：对不存在的 `diagnosis_id` 反复删除，每次都返回 404（不因「已删」而返回 204）。
+
+### 4.5 `GET /api/report/summary`
+
+个人错题简版报告（薄弱点统计），基于未删除记录聚合。
+
+**响应 `200`**
+
+```json
+{
+  "total": 12,
+  "error_type_distribution": {
+    "logic_gap": 5,
+    "formula_misuse": 3,
+    "concept_confusion": 2
+  },
+  "top_knowledge_points": [
+    { "name": "导数与函数最值", "count": 7 },
+    { "name": "闭区间最值定理", "count": 4 }
+  ]
+}
+```
+
+| 字段 | 类型 | 必有 | 说明 |
+| --- | --- | --- | --- |
+| `total` | int | 是 | 未删除记录总数 |
+| `error_type_distribution` | object | 是 | 各错因出现次数，**只统计判错记录**（`error_type` 非空），判对记录不计入 |
+| `top_knowledge_points[]` | object[] | 是 | 高频知识点，按次数降序，**最多 5 个** |
+| `top_knowledge_points[].name` | string | 是 | 知识点中文名 |
+| `top_knowledge_points[].count` | int | 是 | 出现次数 |
+
+**错误**：无业务错误（空库时返回 `total: 0`、空分布、空数组）。
 
 ## 5. 版本与变更
 

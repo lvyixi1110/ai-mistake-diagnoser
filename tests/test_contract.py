@@ -269,7 +269,14 @@ def test_history_roundtrip(client):
 
     listed = client.get("/api/history?page=1&page_size=10")
     assert listed.status_code == 200
-    assert any(item["diagnosis_id"] == diagnosis_id for item in listed.json()["items"])
+    body = listed.json()
+    assert {"items", "total", "page", "page_size"} <= set(body.keys())
+    assert body["page"] == 1 and body["page_size"] == 10
+    hit = next(item for item in body["items"] if item["diagnosis_id"] == diagnosis_id)
+    # 契约 §4.2：列表项字段形状
+    assert {"diagnosis_id", "question_preview", "error_type", "is_correct", "summary", "created_at"} <= set(hit.keys())
+    assert isinstance(hit["is_correct"], bool)
+    assert len(hit["question_preview"]) <= 80
 
     fetched = client.get(f"/api/history/{diagnosis_id}")
     assert fetched.status_code == 200
@@ -277,6 +284,27 @@ def test_history_roundtrip(client):
 
     assert client.delete(f"/api/history/{diagnosis_id}").status_code == 204
     assert client.get(f"/api/history/{diagnosis_id}").status_code == 404
+
+
+def test_history_page_overflow_returns_empty_not_clamp(client):
+    """契约 §4.2：page 越界时返回空 items、total 仍为真实总数、page 原样回传，服务端不回退。"""
+    client.post("/api/diagnose", json=payload())
+    res = client.get("/api/history?page=99&page_size=10")
+    assert res.status_code == 200
+    body = res.json()
+    assert body["items"] == []
+    assert body["page"] == 99
+    assert body["total"] >= 1
+
+
+def test_history_query_validation(client):
+    """契约 §4.2：page < 1 或 page_size 越界返回 400 INVALID_REQUEST（统一校验约定）。"""
+    r1 = client.get("/api/history?page=0")
+    assert r1.status_code == 400
+    assert r1.json()["error"]["code"] == "INVALID_REQUEST"
+    r2 = client.get("/api/history?page_size=101")
+    assert r2.status_code == 400
+    assert r2.json()["error"]["code"] == "INVALID_REQUEST"
 
 
 def test_summary_shape(client):
@@ -318,3 +346,28 @@ def test_accepts_relative_and_in_memory_sqlite_urls():
     assert Settings(database_url="sqlite:///./data/app.db").sqlite_path == "./data/app.db"
     # :memory: 仍然允许（单测与临时校验会用），但它是显式写的，不是兜底来的
     assert Settings(database_url="sqlite:///:memory:").sqlite_path == ":memory:"
+
+
+def test_unknown_api_path_any_method_returns_contract_404(client):
+    """/api 命名空间下未命中业务路由的请求，无论 GET 还是 POST，都返回契约形状错误。
+
+    背景：SPA fallback 只注册了 GET，GET /api/foo 由 fallback 兜成契约 JSON，
+    但 POST /api/foo 命不中任何路由、也不进 fallback，会落到 Starlette 默认的
+    {"detail":"Not Found"}——同一「接口不存在」，两种响应形状。用
+    http_exception_handler 统一后，两种方法都应返回 error_body 形状
+    （GET 是 404，POST 到已存在路径会因方法不匹配得 405，两者都统一成 NOT_FOUND）。
+    """
+    # GET 未命中任何路径 → 404
+    r_get = client.get("/api/definitely-not-a-route")
+    assert r_get.status_code == 404
+    assert "application/json" in r_get.headers["content-type"]
+    assert r_get.json()["error"]["code"] == "NOT_FOUND"
+    assert "detail" not in r_get.json()
+
+    # POST 到同一未知路径 → 404（方法不匹配时 Starlette 可能给 405，统一成 NOT_FOUND 形状）
+    r_post = client.post("/api/definitely-not-a-route")
+    assert r_post.status_code in (404, 405)
+    assert "application/json" in r_post.headers["content-type"]
+    body = r_post.json()
+    assert body["error"]["code"] == "NOT_FOUND"
+    assert "detail" not in body

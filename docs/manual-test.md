@@ -70,7 +70,7 @@
 | 26 | P0 | 记录不存在 | 手改 URL 成 `/history/dg_不存在` | 「这条记录不存在」卡片 + 回到错题本按钮，不白屏 | | |
 | 27 | P1 | 详情页删除 | 在详情页点「删除这条记录」 | 确认后回到列表（原页码），该条消失 | | |
 | 28 | P0 | 刷新详情页 | F5 | 重新拉取并渲染成功（不依赖 `sessionStorage`） | | |
-| 29 | P1 | **子路由刷新（L5）** | `npm run build` 后用后端同源访问，直接刷新 `/history/dg_xxx` | 应正常返回页面；**当前会 404**——`StaticFiles` 不会把未知路径回落到 `index.html`，需后端加 SPA fallback。本条为已知缺陷，验的是 N1 修完没有 | | |
+| 29 | P1 | **子路由刷新（L5）** | `npm run build` 后用后端同源访问，直接刷新 `/history/dg_xxx` | 应正常返回页面（N1 已挂 StaticFiles + SPA fallback，不再 404） | | |
 
 ### 2.5 异常与网络
 
@@ -119,9 +119,10 @@
 
 | # | 现象 | 归属 | 状态 |
 | --- | --- | --- | --- |
-| K1 | `npm run build` 后刷新 `/history/:id` 或 `/report` 返回 404 | L5 / N1（需后端 SPA fallback） | 待修 |
 | K2 | `?page=3` 且库为空时 URL 不回退（显示空态但页码仍在） | L3 记录 | 待确认是否算缺陷 |
 | K3 | 前端无自动化测试，回归全靠本清单 | — | 二期 |
+
+> 注：原 K1（`npm run build` 后刷新 `/history/:id` 或 `/report` 返回 404）已由 N1（后端 SPA fallback）修复，见 `backend/app/main.py` 静态托管，此处移除。
 
 ---
 
