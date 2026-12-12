@@ -348,26 +348,39 @@ def test_accepts_relative_and_in_memory_sqlite_urls():
     assert Settings(database_url="sqlite:///:memory:").sqlite_path == ":memory:"
 
 
-def test_unknown_api_path_any_method_returns_contract_404(client):
+def test_unknown_api_path_any_method_returns_contract_json(client):
     """/api 命名空间下未命中业务路由的请求，无论 GET 还是 POST，都返回契约形状错误。
 
     背景：SPA fallback 只注册了 GET，GET /api/foo 由 fallback 兜成契约 JSON，
     但 POST /api/foo 命不中任何路由、也不进 fallback，会落到 Starlette 默认的
     {"detail":"Not Found"}——同一「接口不存在」，两种响应形状。用
     http_exception_handler 统一后，两种方法都应返回 error_body 形状
-    （GET 是 404，POST 到已存在路径会因方法不匹配得 405，两者都统一成 NOT_FOUND）。
+    （不再有 Starlette 默认的 {"detail": ...}）。
     """
-    # GET 未命中任何路径 → 404
-    r_get = client.get("/api/definitely-not-a-route")
-    assert r_get.status_code == 404
-    assert "application/json" in r_get.headers["content-type"]
-    assert r_get.json()["error"]["code"] == "NOT_FOUND"
-    assert "detail" not in r_get.json()
+    for method in ("get", "post"):
+        r = getattr(client, method)("/api/definitely-not-a-route")
+        # 状态码可能是 404（GET 走 fallback /api 分支）或 405（POST 被算作
+        # 与 catch-all GET 路由 PARTIAL match），但形状必须统一成契约 JSON
+        assert r.status_code in (404, 405)
+        assert "application/json" in r.headers["content-type"]
+        body = r.json()
+        assert body["error"]["code"] in ("NOT_FOUND", "METHOD_NOT_ALLOWED")
+        assert "detail" not in body
 
-    # POST 到同一未知路径 → 404（方法不匹配时 Starlette 可能给 405，统一成 NOT_FOUND 形状）
-    r_post = client.post("/api/definitely-not-a-route")
-    assert r_post.status_code in (404, 405)
-    assert "application/json" in r_post.headers["content-type"]
-    body = r_post.json()
-    assert body["error"]["code"] == "NOT_FOUND"
+
+def test_wrong_method_returns_405_method_not_allowed(client):
+    """/api 下「路径存在但方法不对」返回 405 METHOD_NOT_ALLOWED，且带 Allow 头。
+
+    405 不能顶着 NOT_FOUND 的 code：前端按 code 分支时，方法不对应渲染
+    「方法不允许」，而不是「记录不存在」。同时 RFC 7231 要求 405 必须带
+    Allow 头列出支持的方法，异常处理器不能把 exc.headers 吃掉。
+    """
+    # POST /api/history：路径存在（history 只有 GET），方法不对 → 稳定 405
+    r = client.post("/api/history")
+    assert r.status_code == 405
+    assert "application/json" in r.headers["content-type"]
+    assert r.headers.get("allow") is not None
+    assert "GET" in r.headers["allow"].upper()
+    body = r.json()
+    assert body["error"]["code"] == "METHOD_NOT_ALLOWED"
     assert "detail" not in body

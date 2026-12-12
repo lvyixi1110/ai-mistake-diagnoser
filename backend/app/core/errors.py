@@ -132,8 +132,10 @@ async def http_exception_handler(
     SPA fallback 只注册了 GET，`POST /api/foo` 这类请求命不中任何业务路由、
     也不进 fallback，会落到 Starlette 默认的 `{"detail": "Not Found"}`——
     与 GET /api/foo 返回的 `error_body` 形状不一致。这里对 /api 前缀的
-    404/405 统一成 `NOT_FOUND`，保证「API 命名空间永不返回非契约 JSON」。
-    非 /api 路径（如静态资源、SPA 子路由）不受影响，仍走框架默认行为。
+    404/405 统一成 `error_body`：404 用 `NOT_FOUND`，405 用独立的
+    `METHOD_NOT_ALLOWED`（不能顶着 NOT_FOUND，否则前端按 code 分支时会把
+    「方法不对」误渲染成「记录不存在」）。非 /api 路径（如静态资源、SPA
+    子路由）不受影响，仍走框架默认行为。
     """
     if request.url.path == "/api" or request.url.path.startswith("/api/"):
         if exc.status_code in (404, 405):
@@ -142,12 +144,15 @@ async def http_exception_handler(
                 status_code=exc.status_code,
                 content=error_body(
                     request_id,
-                    "NOT_FOUND",
-                    "接口不存在。" if exc.status_code == 404 else "方法不允许。",
+                    "METHOD_NOT_ALLOWED" if exc.status_code == 405 else "NOT_FOUND",
+                    "方法不允许。" if exc.status_code == 405 else "接口不存在。",
                     False,
                 ),
+                headers=dict(exc.headers or {}),
             )
+    # 非 /api 路径：转回默认处理器，保留 headers（405 的 Allow、401 的 WWW-Authenticate 等）
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.detail},
+        headers=dict(exc.headers or {}),
     )

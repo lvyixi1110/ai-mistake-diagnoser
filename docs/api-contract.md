@@ -174,13 +174,16 @@
 | 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `student_answer.text` 为空） | false |
 | 400 | `TEXT_TOO_LONG` | 题面或解法超长 | false |
 | 422 | `QUESTION_UNPARSEABLE` | 题面无法识别（如纯图片描述、无实质内容） | false |
-| 404 | `NOT_FOUND` | 错题记录不存在或已删除（`history` 系列接口） | false |
+| 404 | `NOT_FOUND` | 错题记录不存在或已删除（`history` 系列接口），或接口路径不存在（`/api` 命名空间下未命中的路由） | false |
+| 405 | `METHOD_NOT_ALLOWED` | 接口路径存在但请求方法不被支持（如对 `GET /api/diagnose` 发 `POST`）；响应带 `Allow` 头列出支持的方法 | false |
 | 429 | `RATE_LIMITED` | 触发限流 | true |
 | 500 | `LLM_ERROR` | 模型调用失败 | true |
 | 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
 | 501 | `PIPELINE_NOT_READY` | 已配置模型密钥，但真实诊断链路尚未接入（骨架阶段专有：宁可失败，不把演示数据当结果返回） | false |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
 | 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
+
+> **方法不匹配时的状态码口径**：对「路径存在但方法不对」的请求（如对 `GET /api/diagnose` 发 `POST`），开发模式（无 `frontend/dist`）走异常处理器返回 `405 METHOD_NOT_ALLOWED`；同源部署（已挂 SPA fallback）下，`GET /{full_path:path}` 为 FULL match 会优先命中，`/api` 前缀分支返回 `404 NOT_FOUND`。两者都是契约形状、`error.code` 语义一致（未命中的请求一律「非契约 JSON 之外」），仅状态码因部署形态不同而二选一——前端不应只依赖状态码判断「方法不对」，应同时看 `error.code`（`METHOD_NOT_ALLOWED` 才代表方法问题）。
 
 ### 降级规则（前端必须实现）
 
