@@ -211,7 +211,7 @@
   "status": "ok",
   "pipeline_ready": true,
   "fake_mode": false,
-  "model": "deepseek-flash",
+  "model": "deepseek-chat",
   "prompt_version": "v0.2.1"
 }
 ```

@@ -9,6 +9,7 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api import diagnose, health, history
 from app.core.config import get_settings
@@ -16,6 +17,7 @@ from app.core.errors import (
     PipelineNotReadyError,
     ai_exception_handler,
     error_body,
+    http_exception_handler,
     pipeline_not_ready_handler,
     unhandled_exception_handler,
     validation_exception_handler,
@@ -72,6 +74,7 @@ app.add_middleware(
 app.add_exception_handler(RequestValidationError, validation_exception_handler)
 app.add_exception_handler(PipelineNotReadyError, pipeline_not_ready_handler)
 app.add_exception_handler(AIError, ai_exception_handler)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(Exception, unhandled_exception_handler)
 
 app.include_router(health.router, prefix="/api")
@@ -140,6 +143,6 @@ if _DIST_DIR.is_dir() and (_DIST_DIR / "index.html").is_file():
     mount_spa(app, _DIST_DIR)
 else:
     logger.info(
-        "未找到 frontend/dist（尚未 npm run build），跳过静态托管，"
-        "请用 Vite 开发服务器（5173）联调。"
+        "未找到 frontend/dist（尚未 npm run build，或产物缺 index.html），"
+        "跳过静态托管，请用 Vite 开发服务器（5173）联调。"
     )

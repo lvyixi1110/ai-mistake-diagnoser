@@ -346,3 +346,28 @@ def test_accepts_relative_and_in_memory_sqlite_urls():
     assert Settings(database_url="sqlite:///./data/app.db").sqlite_path == "./data/app.db"
     # :memory: 仍然允许（单测与临时校验会用），但它是显式写的，不是兜底来的
     assert Settings(database_url="sqlite:///:memory:").sqlite_path == ":memory:"
+
+
+def test_unknown_api_path_any_method_returns_contract_404(client):
+    """/api 命名空间下未命中业务路由的请求，无论 GET 还是 POST，都返回契约形状错误。
+
+    背景：SPA fallback 只注册了 GET，GET /api/foo 由 fallback 兜成契约 JSON，
+    但 POST /api/foo 命不中任何路由、也不进 fallback，会落到 Starlette 默认的
+    {"detail":"Not Found"}——同一「接口不存在」，两种响应形状。用
+    http_exception_handler 统一后，两种方法都应返回 error_body 形状
+    （GET 是 404，POST 到已存在路径会因方法不匹配得 405，两者都统一成 NOT_FOUND）。
+    """
+    # GET 未命中任何路径 → 404
+    r_get = client.get("/api/definitely-not-a-route")
+    assert r_get.status_code == 404
+    assert "application/json" in r_get.headers["content-type"]
+    assert r_get.json()["error"]["code"] == "NOT_FOUND"
+    assert "detail" not in r_get.json()
+
+    # POST 到同一未知路径 → 404（方法不匹配时 Starlette 可能给 405，统一成 NOT_FOUND 形状）
+    r_post = client.post("/api/definitely-not-a-route")
+    assert r_post.status_code in (404, 405)
+    assert "application/json" in r_post.headers["content-type"]
+    body = r_post.json()
+    assert body["error"]["code"] == "NOT_FOUND"
+    assert "detail" not in body
