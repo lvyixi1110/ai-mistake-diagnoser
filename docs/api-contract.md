@@ -183,7 +183,12 @@
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
 | 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
 
-> **方法不匹配时的状态码口径**：对「路径存在但方法不对」的请求（如对 `GET /api/diagnose` 发 `POST`），开发模式（无 `frontend/dist`）走异常处理器返回 `405 METHOD_NOT_ALLOWED`；同源部署（已挂 SPA fallback）下，`GET /{full_path:path}` 为 FULL match 会优先命中，`/api` 前缀分支返回 `404 NOT_FOUND`。两者都是契约形状、`error.code` 语义一致（未命中的请求一律「非契约 JSON 之外」），仅状态码因部署形态不同而二选一——前端不应只依赖状态码判断「方法不对」，应同时看 `error.code`（`METHOD_NOT_ALLOWED` 才代表方法问题）。
+> **方法不匹配时的状态码口径**：取决于**来信方法是不是 GET**，而不是目标接口支持什么。
+>
+> - 来信**不是 GET**（例：向只支持 GET 的 `/api/history` 发 `POST`）：业务路由与 SPA catch-all 都只是 PARTIAL match，先注册的业务路由胜出 → `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）。开发模式与同源部署一致。
+> - 来信**是 GET**（例：向只支持 POST 的 `/api/diagnose` 发 `GET`）：业务路由是 PARTIAL，而 SPA catch-all `GET /{full_path:path}` 是 FULL match，FULL 优先 → 进入 fallback 的 `/api` 分支 → `404 NOT_FOUND`。这是同源部署独有的情形；开发模式（无 `frontend/dist`）下仍为 405。
+>
+> 两者都是契约形状。因此前端**不应只看状态码**判断「方法不对」，应同时看 `error.code`——只有 `METHOD_NOT_ALLOWED` 才代表方法问题。
 
 ### 降级规则（前端必须实现）
 
@@ -281,7 +286,7 @@
 | `page` | int | 是 | 原样回传请求的页码 |
 | `page_size` | int | 是 | 原样回传请求的每页条数 |
 
-**分页越界行为**：`page` 超过最后一页时返回 `items: []`（空数组）、`total` 仍为真实总数、`page` 原样回传，**服务端不回退**。前端负责在页码越界时回退到最后一页（见 `docs/manual-test.md` K2）。
+**分页越界行为**：`page` 超过最后一页时返回 `items: []`（空数组）、`total` 仍为真实总数、`page` 原样回传，**服务端不回退**。前端负责在页码越界时回退到最后一页（`docs/manual-test.md` K2 已按缺陷登记，归前端修复）。
 
 ### 4.3 `GET /api/history/{diagnosis_id}`
 
