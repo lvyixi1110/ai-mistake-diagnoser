@@ -139,11 +139,11 @@
 
 | 交付物 | 说明 | 当前位置 / 状态 |
 | --- | --- | --- |
-| B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式可用，**同源部署路径未做**（#35 N1） |
+| B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式与**单端口同源部署**均可用（`npm run build` 后由后端挂 `StaticFiles` + SPA fallback，见第 10 节、#57） |
 | AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；真实链路已用 `deepseek-chat` 跑通，见 [`docs/eval-report.md`](docs/eval-report.md) |
 | 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46 · #53） |
 | 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出基线（2026-12-11，deepseek-chat，提示词 v0.2.1）（#18 · #49 · #53） |
-| 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 已有（#12 文档部分待评审）；立项书为外部文档，不在仓库内 |
+| 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 均已交付（#12 已关闭；规范经 #40 评审、#42 修复）；立项书为外部文档，不在仓库内 |
 
 ## 8. 测试与评价方法
 
@@ -203,7 +203,7 @@ ai-mistake-diagnoser/
 │   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
 │   └── samples/           # 标注规范、5 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
-├── tests/                 # 单元测试与用例（57 个）
+├── tests/                 # 单元测试与用例（67 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）
 ```
 
@@ -246,6 +246,20 @@ npm run dev
 ```
 
 访问 `http://127.0.0.1:5173`。开发期 Vite 将 `/api` 代理到后端 `8000` 端口，前端代码里直接写 `/api/diagnose` 即可，无需处理跨域。
+
+### 生产形态：单端口同源部署
+
+前端路由用 `createWebHistory`，构建产物交给后端托管就能只开一个端口：
+
+```bash
+cd ai-mistake-diagnoser/frontend && npm run build     # 产出 frontend/dist
+cd ../backend && uvicorn app.main:app --port 8000     # 直接访问 http://127.0.0.1:8000
+```
+
+- `backend/app/main.py` 检测到 `frontend/dist`（含 `index.html` 与 `assets/`）时自动挂 `StaticFiles`，并把非 `/api` 的未知路径回落到 `index.html`，`/history`、`/report`、`/history/<id>` 直接刷新不再 404
+- `dist` 不存在（没跑过 build）时跳过挂载，仍走 Vite 5173 联调，服务照常启动
+- `/api` 前缀**永不**回落 HTML：未命中的接口返回契约形状的 `404 NOT_FOUND`，方法不匹配返回 `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）
+- 静态文件路径经规范化后校验必须落在 `dist` 内，`/../../backend/.env` 一类穿越请求拿不到文件（见 `tests/test_spa_deploy.py`）
 
 ### 数据库
 
@@ -290,7 +304,7 @@ pytest
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
-当前共 **57 个用例**：`test_contract` 20、`test_ai_pipeline` 18、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_sample_checks` 6、`test_eval_script` 5。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动 skip。
+当前共 **67 个用例**：`test_contract` 24、`test_ai_pipeline` 18、`test_spa_deploy` 6、`test_sample_checks` 6、`test_diagnose_real` 5、`test_eval_script` 5、`test_knowledge_vocab` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动 skip。
 
 ### 持续集成
 
@@ -325,17 +339,18 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 > **进度快照（按仓库现状，细则见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架、契约 v0.1、五个页面、CI 三项必过（M0，tag `v0.1.0`）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集，错题 41 / 全对 9，五类错因均 ≥ 6（#46 · #53）；真实模型基线，提示词 v0.2.1（#49 · #53）；57 个用例全绿。
+> **已落地**：骨架、契约 v0.1（§1–§4 全部实化，无「待细化」）、五个页面、CI 三项必过（M0，tag `v0.1.0`）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集，错题 41 / 全对 9，五类错因均 ≥ 6（#46 · #53）；真实模型基线，提示词 v0.2.1（#49 · #53）；**单端口同源部署**（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；67 个用例全绿。
 >
 > **尚未落地**（按缺口归口）：
 >
-> - **#17** 四项指标阈值未定 —— 没有「达标」的定义，验收时无法判定完成度
-> - **#14** 主体已达标：分布 概念 10 / 公式 13 / 逻辑 6 / 计算 6 / 审题 6（每类 ≥ 6），题源与格式已定为「自编 + `eval_dataset.json`」；第二人复核 4/5 已记录（见 #14）
-> - **#16** 题库仍为 16 题 / 12 考点，每考点最多 2 题 —— 排除原题后最多召回 1 道，相似题经常凑不满 3 道
-> - **#13** 三人交叉试标只有一份（`data/samples/trial/`），标注一致性尚无数据，Cohen's κ 无从计算
-> - **#35 N1** 同源部署未做（`StaticFiles` 未挂），build 后子路由刷新 404；**#35 N3** 契约 §4 四个 `history` 接口仍是占位
+> - **#18** 四项指标里只有「错因一致率」在 50 题集上有数；知识点一致率、Top-3 命中率仍只有 5 道校准题的观测值，相似题考点匹配度尚未成指标
+> - **#17** 第二批阈值（上述三项）等 #18 有数后再定；第一批两项已于 2026-12-11 定稿（≥65% / ≥90%）
+> - **#16** 题库当前 22 题（12 考点，`#60` 已合 6 道）；`#55`（8 道）与 `#61`（6 道）在途。三批合满后 36 道、每考点 3 道；在此之前有 8 个考点停在 2 道，相似题常凑不满 3 道
+> - **#13** 三份试标已交齐，但真正盲标只有 1 份（另两份为 nonblind），「三人一致率」不成立；已改口径为「盲标偏差分析 + 规范回改」（见 #13）
+> - **#11** 契约三方 review 只留了前端一条，AI 与后端两条待补
+> - **#35** 端到端真 key 一轮、手工回归清单尚未执行（依赖同源部署 + 真实服务）
 >
-> 一句话：**主链路与首版基线已成型，验收口径只剩四项阈值没落定。**
+> 一句话：**主链路、同源部署与首版基线都已成型，剩余缺口集中在「三项指标无数」与「题库未补满」。**
 
 ### 风险与对策
 
@@ -474,13 +489,11 @@ git tag -a v0.2.0-m2 -m "M2 完成：真实诊断链路接通" origin/dev && git
 
 | # | 待补充项 | 影响范围 | 责任方 | Issue |
 | --- | --- | --- | --- | --- |
-| 1 | 四项评测指标的目标阈值 | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
-| 2 | 大模型服务商与模型版本、调用预算 | 技术方案、成本 | @Wcyy1031 | [#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10) |
+| 1 | 三项评测指标的目标阈值（知识点一致率、Top-3 命中率、相似题考点匹配度；另两项已于 2026-12-11 定稿） | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
 | 3 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
-| 4 | 知识点统一词表与标注规范细则 | 数据标注、标签一致性 | @Wcyy1031 | [#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) |
-| 5 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
+| 4 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 `deepseek-chat`，OpenAI 兼容端点，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 v0.1，[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
 
 ---
 
