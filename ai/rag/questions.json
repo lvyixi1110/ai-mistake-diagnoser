@@ -78,5 +78,35 @@
     "text": "判断下图是否存在欧拉回路，并说明理由。",
     "knowledge_point": "DISCRETE-GRAPH-EULER",
     "difficulty": "medium"
+  },
+  {
+    "text": "求矩阵 A=[[1,0,2],[0,1,3],[2,3,5]] 的秩。",
+    "knowledge_point": "ALG-MATRIX-RANK",
+    "difficulty": "medium"
+  },
+  {
+    "text": "设 α=(1,2,3)ᵀ，β=(4,5,6)ᵀ，求矩阵 A=αβᵀ 的秩。",
+    "knowledge_point": "ALG-MATRIX-RANK",
+    "difficulty": "hard"
+  },
+  {
+    "text": "计算行列式 |2 -1 0; -1 2 -1; 0 -1 2| 的值。",
+    "knowledge_point": "ALG-DETERMINANT",
+    "difficulty": "medium"
+  },
+  {
+    "text": "已知 P(A)=0.6，P(B)=0.5，P(A∩B)=0.3，求 P(A|B)。",
+    "knowledge_point": "PROB-CONDITIONAL",
+    "difficulty": "medium"
+  },
+  {
+    "text": "掷两颗骰子，已知点数和为 7，求其中一颗为 3 的概率。",
+    "knowledge_point": "PROB-CONDITIONAL",
+    "difficulty": "medium"
+  },
+  {
+    "text": "某零件由 A、B 两厂供应，分别占 70% 和 30%，次品率分别为 1% 和 2%。任取一件是次品，求它来自 A 厂的概率。",
+    "knowledge_point": "PROB-BAYES",
+    "difficulty": "medium"
   }
 ]
