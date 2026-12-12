@@ -100,12 +100,12 @@
     "difficulty": "medium"
   },
   {
-    "text": "掷两颗骰子，已知点数和为 7，求其中一颗为 3 的概率。",
+    "text": "掷两颗骰子，已知点数和为 7，求至少有一颗为 3 的概率。",
     "knowledge_point": "PROB-CONDITIONAL",
     "difficulty": "medium"
   },
   {
-    "text": "某零件由 A、B 两厂供应，分别占 70% 和 30%，次品率分别为 1% 和 2%。任取一件是次品，求它来自 A 厂的概率。",
+    "text": "某疾病在人群中的患病率为 0.1%。检测灵敏度为 99%（患病者检测呈阳性），假阳性率为 1%（未患病者检测呈阳性）。某人检测结果为阳性，求他实际患病的概率。",
     "knowledge_point": "PROB-BAYES",
     "difficulty": "medium"
   }
