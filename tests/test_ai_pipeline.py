@@ -275,3 +275,33 @@ def test_verdict_rejects_unparsable_boolean():
 
     with pytest.raises(LLMFormatError):
         normalize_verdict({**VERDICT_WRONG, "is_correct": None})
+
+
+def test_upper_code_expands_to_children_for_similar_questions():
+    """模型输出上位 code 时，检索要展开到 children，否则同考点题一道都召不回。"""
+    coarse = {
+        **VERDICT_WRONG,
+        "knowledge_points": [
+            {"code": "CALC-DERIV", "name": "导数计算", "confidence": 0.9}
+        ],
+    }
+    bank = QuestionBank(
+        [
+            {
+                "text": "已知 f(x)=ln(x^2+1)，求 f'(1)。",
+                "knowledge_point": "CALC-DERIV-CHAIN",
+                "difficulty": "medium",
+            }
+        ]
+    )
+
+    result = run(
+        question="求 y=sin(2x) 的导数。",
+        answer="y'=2cos(2x)。",
+        client=FakeClient(coarse, STEPS_WRONG),
+        bank=bank,
+    )
+
+    assert [q["knowledge_point"] for q in result.similar_questions] == [
+        "CALC-DERIV-CHAIN"
+    ]

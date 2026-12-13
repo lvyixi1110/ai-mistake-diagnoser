@@ -12,7 +12,7 @@ from typing import Any
 
 from .. import prompts
 from ..client import LLMClient
-from ..rag import load_bank, load_vocab, prompt_lines
+from ..rag import expand_codes, load_bank, load_vocab, prompt_lines
 from ..rag.retriever import QuestionBank
 from ..schema import (
     normalize_knowledge_points,
@@ -91,7 +91,9 @@ def run(
     if need_similar:
         target_bank = bank if bank is not None else load_bank()
         similar = target_bank.search(
-            knowledge_points=[point["code"] for point in points],
+            knowledge_points=expand_codes(
+                [point["code"] for point in points], vocab
+            ),
             exclude_text=question,
             k=similar_count,
         )

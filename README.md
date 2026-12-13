@@ -175,7 +175,7 @@ ai-mistake-diagnoser/
 ├── .github/               # Issue / PR 模板
 ├── docs/                  # 契约、词表、规范、回归清单、评测报告
 │   ├── api-contract.md    # 诊断服务接口契约（v0.1 草案）
-│   ├── knowledge-points.md # 知识点词表 v0.1（12 个 code）
+│   ├── knowledge-points.md # 知识点词表 v0.1（23 个 code：12 细分 + 11 上位）
 │   ├── manual-test.md     # 手工回归清单（37 条）
 │   └── eval-report.md     # 真实模型基线（2026-12-10）
 ├── backend/               # FastAPI 服务
