@@ -9,7 +9,7 @@ from __future__ import annotations
 import json
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 _DIR = Path(__file__).resolve().parent
 _VOCAB_FILE = _DIR / "knowledge_points.json"
@@ -25,8 +25,25 @@ def load_vocab() -> dict[str, dict[str, Any]]:
             "code": item["code"],
             "name": item["name"],
             "aliases": item.get("aliases", []),
+            "children": item.get("children", []),
         }
     return vocab
+
+
+def expand_codes(codes: Iterable[str], vocab: dict[str, dict[str, Any]]) -> list[str]:
+    """把上位 code 展开为「自身 + children」，供题库检索使用。
+
+    上位 code（如 `CALC-DERIV`）本身不一定有题库题，但它指向的细分 code
+    （`children`）有；不展开会检索不到同考点题。
+    """
+    out: list[str] = []
+    for code in codes:
+        entry = vocab.get(code)
+        if not entry:
+            continue
+        out.append(code)
+        out.extend(entry.get("children", []))
+    return list(dict.fromkeys(out))
 
 
 def prompt_lines(vocab: dict[str, dict[str, Any]]) -> str:

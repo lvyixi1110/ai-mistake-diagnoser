@@ -2,7 +2,7 @@
   {
     "code": "CALC-DERIV-EXTREMUM",
     "name": "导数与函数最值",
-    "aliases": ["最值", "极值", "导数应用", "单调性与极值"]
+    "aliases": ["最值", "极值", "导数应用", "单调性与极值", "函数单调性"]
   },
   {
     "code": "CALC-CLOSED-INTERVAL",
@@ -22,7 +22,7 @@
   {
     "code": "CALC-INTEGRAL-SUBST",
     "name": "换元积分法",
-    "aliases": ["凑微分", "变量代换", "不定积分"]
+    "aliases": ["凑微分", "变量代换"]
   },
   {
     "code": "CALC-INTEGRAL-PARTS",
@@ -58,5 +58,71 @@
     "code": "DISCRETE-GRAPH-EULER",
     "name": "欧拉图与一笔画",
     "aliases": ["欧拉回路", "一笔画", "图的连通性"]
+  },
+  {
+    "code": "CALC-DERIV",
+    "name": "导数计算",
+    "aliases": ["导数定义", "导数几何意义", "切线方程", "可导性", "左右导数", "高阶导数", "乘积求导法则", "对数求导法", "幂指函数", "指数函数导数"],
+    "children": ["CALC-DERIV-CHAIN"]
+  },
+  {
+    "code": "CALC-DEF-INTEGRAL",
+    "name": "定积分",
+    "aliases": ["牛顿-莱布尼茨公式", "基本积分公式", "奇偶函数积分"],
+    "children": ["CALC-INTEGRAL-PARTS", "CALC-INTEGRAL-SUBST"]
+  },
+  {
+    "code": "CALC-INDEF-INTEGRAL",
+    "name": "不定积分",
+    "aliases": [],
+    "children": ["CALC-INTEGRAL-PARTS", "CALC-INTEGRAL-SUBST"]
+  },
+  {
+    "code": "CALC-IMPROPER",
+    "name": "反常积分",
+    "aliases": ["广义积分"],
+    "children": []
+  },
+  {
+    "code": "CALC-SERIES",
+    "name": "级数",
+    "aliases": ["级数收敛必要条件", "等比级数求和", "交错级数", "莱布尼茨判别法", "泰勒展开"],
+    "children": []
+  },
+  {
+    "code": "CALC-ODE",
+    "name": "微分方程",
+    "aliases": ["一阶线性微分方程", "二阶常系数齐次线性微分方程"],
+    "children": []
+  },
+  {
+    "code": "CALC-MULTIVAR",
+    "name": "多元函数微分",
+    "aliases": ["偏导数", "全微分"],
+    "children": []
+  },
+  {
+    "code": "MATH-FUNC",
+    "name": "函数与定义域",
+    "aliases": ["函数定义域", "定义域", "绝对值函数", "绝对值方程", "奇偶性", "二次函数", "对数函数"],
+    "children": []
+  },
+  {
+    "code": "MATH-INEQ",
+    "name": "不等式",
+    "aliases": ["均值不等式"],
+    "children": []
+  },
+  {
+    "code": "MATH-PROOF",
+    "name": "证明方法",
+    "aliases": ["反证法", "分类讨论"],
+    "children": []
+  },
+  {
+    "code": "MATH-ALG",
+    "name": "代数变形",
+    "aliases": ["因式分解", "三角恒等式", "降幂公式"],
+    "children": []
   }
 ]
