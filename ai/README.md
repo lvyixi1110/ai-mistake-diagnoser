@@ -13,7 +13,7 @@ ai/
 ├── pipeline/diagnose.py # 两次调用：verdict → steps，再挂知识点与相似题
 └── rag/
     ├── knowledge_points.json  # 知识点词表（权威文档见 docs/knowledge-points.md）
-    ├── questions.json         # 私有题库（受控来源，一期 16 题）
+    ├── questions.json         # 私有题库（受控来源，目标每考点 ≥ 3 道）
     ├── retriever.py           # 知识点 + 题干相似度检索
     └── vocab.py               # 词表加载与提示词渲染
 ```
@@ -74,6 +74,6 @@ python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，�
 
 ## 已知边界
 
-- 题库 16 题，只够演示与流程验证；50 题评测集（#14）进来后替换 `questions.json` 即可，检索接口不变。
+- 题库持续扩充中（当前数量与分布见 `rag/questions.json`），现阶段只够演示与流程验证；50 题评测集（#14）进来后替换 `questions.json` 即可，检索接口不变。
 - 检索是一期实现（知识点加权 + 字符二元组相似度），题库上千条时换向量检索，`QuestionBank.search` 签名不变。
 - 知识点词表 v0.1 只有 12 个 code，`UNMAPPED` 的比例是下一步扩表的依据。
