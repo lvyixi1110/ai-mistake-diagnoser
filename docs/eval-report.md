@@ -108,7 +108,25 @@ python eval_script.py --calibration --run-model
 - 检索规则：**有考点匹配 → 直接召回**；**无考点匹配 → 题干相似度必须 ≥ 0.5**。
 - **2026-12-11 运行（题库 16 道）**：5 道校准题平均 **2.0 道**、满 3 道 **1/5**；`calib-02` 只有 1 道，因为当时题库里行列式只有 1 题。
 - **题库补至 36 道（12 个考点各 3 道，#55 · #60 · #61）后**：用 `calib_predictions.json` 里**模型判定的知识点**（非 gold）按当前题库复算，5 道均为 3 道 —— 平均 **3.0 道**、满 3 道 **5/5**；`calib-02` 从 1 道升到 3 道，因为行列式从 1 题补到 3 题。按 gold 知识点复算结果相同。这一步只走检索层，不需要重跑模型。
-- 相似题的天花板**确实只是题库规模**：阈值（考点命中直接召回 / 跨考点题干相似度 ≥ 0.5）一个字没改，题库 16 → 36 后召回就变了。剩下唯一未验的是「配不配」——需要人工判断同考点题是否真对练，属 #18 待补的独立标注。
+- **在「考点已命中」的前提下**，天花板只是题库规模：阈值（考点命中直接召回 / 跨考点题干相似度 ≥ 0.5）一个字没改，题库 16 → 36 后召回就从 2.0 变 3.0。**这个结论不能推到 `UNMAPPED`**——模型输出 `UNMAPPED` 或空知识点时 `wanted` 为空集，检索只剩「跨考点题干相似度 ≥ 0.5」一条路，实测这 5 道会掉到 **0–1 道**（calib-01 / 02 / 05 为 0 道，calib-03 / 04 为 1 道）。也就是说「补满题库就给满 3 道」依赖模型先把考点判进词表。
+- 剩下唯一未验的是「配不配」——同考点这 3 道是不是真对练，需要人工标一次相关度，属 #18 待补的独立标注。
+
+复算入口（只走检索层，不调模型；需在后端依赖环境里跑）：
+
+```python
+import json
+from ai.rag.retriever import QuestionBank
+
+bank = QuestionBank.load()                      # 默认读 ai/rag/questions.json
+pred = json.load(open("data/calib_predictions.json", encoding="utf-8"))["items"]
+gold = {json.loads(l)["id"]: json.loads(l) for l in open(
+    "data/samples/calibration/calib-set.jsonl", encoding="utf-8") if l.strip()}
+counts = [len(bank.search(knowledge_points=p["knowledge_points"], k=3,
+                          exclude_text=gold[p["id"]]["question"]["text"])) for p in pred]
+print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
+```
+
+把 `p["knowledge_points"]` 换成 `gold[p["id"]]["label"]["knowledge_points"]` 就是按 gold 复算；把 `knowledge_points` 传空列表即模拟 `UNMAPPED` 分支。
 
 ## 5. 结论与范围决策
 
