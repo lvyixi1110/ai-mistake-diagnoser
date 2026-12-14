@@ -88,7 +88,11 @@ export class CDP {
     }
     if (!target) {
       proc.kill()
-      rmSync(profile, { recursive: true, force: true })
+      try {
+        rmSync(profile, { recursive: true, force: true })
+      } catch {
+        /* 清不掉就算了，报错信息比临时目录重要 */
+      }
       throw new Error('CDP 连接失败：Chrome 没在 5 秒内暴露 /json/list')
     }
     const ws = new WebSocket(target.webSocketDebuggerUrl)
@@ -105,11 +109,20 @@ export class CDP {
   call(method, params = {}) {
     const id = ++this._id
     return new Promise((resolve, reject) => {
-      this._pending.set(id, { resolve, reject })
-      this.ws.send(JSON.stringify({ id, method, params }))
-      setTimeout(() => {
+      const timer = setTimeout(() => {
         if (this._pending.delete(id)) reject(new Error(`${method} 超时（40s）`))
       }, 40_000)
+      this._pending.set(id, {
+        resolve: (v) => {
+          clearTimeout(timer)
+          resolve(v)
+        },
+        reject: (e) => {
+          clearTimeout(timer)
+          reject(e)
+        },
+      })
+      this.ws.send(JSON.stringify({ id, method, params }))
     })
   }
 
@@ -152,8 +165,25 @@ export class CDP {
     } catch {
       /* ignore */
     }
-    this.proc.kill()
+    try {
+      this.proc.kill()
+    } catch {
+      /* ignore */
+    }
     await sleep(200)
-    rmSync(this.profile, { recursive: true, force: true })
+    // Windows 上 Chrome 退出后可能还短暂占着 profile 目录（EBUSY/EPERM）。
+    // 清理失败不该把一次全通过的回归变成失败——重试几次，最后只打警告。
+    for (let i = 0; i < 3; i++) {
+      try {
+        rmSync(this.profile, { recursive: true, force: true })
+        return
+      } catch (e) {
+        if (i === 2) {
+          console.warn(`警告：临时 profile 没删掉（${e.code || e.message}），不影响结果，可手动删：${this.profile}`)
+          return
+        }
+        await sleep(300)
+      }
+    }
   }
 }

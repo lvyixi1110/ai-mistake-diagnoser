@@ -40,6 +40,17 @@ async function preflight() {
   }
   if (health.status !== 'ok') throw new Error(`/api/health 返回 ${JSON.stringify(health)}`)
 
+  // 先判模式，再决定要不要发探针：契约 §4.1 写明 health 的 fake_mode 是「此刻会不会返回演示数据」
+  // 的权威来源（与 /api/diagnose 的说法不一致时以它为准）。顺序反了的话，误把 UI_BASE 指向配了真
+  // key 的实例，这一发探针就是一次真模型调用，而且会在真库里留一条「探针」记录。
+  if (health.fake_mode !== true) {
+    throw new Error(
+      `后端不是假数据模式（/api/health 的 fake_mode 不为 true，pipeline_ready=${health.pipeline_ready}），` +
+        '已拒绝发探针、未写入任何记录。\n' +
+        '本脚本会灌 11 条诊断，真链路下等于 11 次模型调用——请清空 LLM_API_KEY 后再跑。',
+    )
+  }
+
   const hist = await (await fetch(`${BASE}/api/history?page=1&page_size=10`)).json()
   if ((hist.total || 0) !== 0) {
     throw new Error(
@@ -48,7 +59,7 @@ async function preflight() {
     )
   }
 
-  // 假数据模式校验：真链路下这 11 次 POST 会打真模型（花钱且慢）
+  // 探针：二次确认 /api/diagnose 的实际返回值也标了 fake_mode（契约要求两处一致）
   const probe = await (
     await fetch(`${BASE}/api/diagnose`, {
       method: 'POST',
@@ -62,9 +73,13 @@ async function preflight() {
   ).json()
   const fake = probe && probe.meta && probe.meta.fake_mode
   if (!fake) {
+    // health 说假数据、diagnose 说真数据：契约要求以 health 为准排查配置，但这条就别留在库里
+    if (probe.diagnosis_id) {
+      await fetch(`${BASE}/api/history/${probe.diagnosis_id}`, { method: 'DELETE' }).catch(() => {})
+    }
     throw new Error(
-      '后端不是假数据模式（meta.fake_mode 不为 true）。本脚本会灌 11 条记录，' +
-        '真链路下等于花 11 次模型调用——请清空 LLM_API_KEY 后再跑。',
+      'health 说 fake_mode=true，但 /api/diagnose 返回的不是演示数据（两处不一致，见契约 §4.1）。' +
+        '已尝试删掉探针记录，请先排查配置再跑。',
     )
   }
   // 探针记录留在库里，下面从「灌入 11 条」起 total 会是 12，故先删掉它

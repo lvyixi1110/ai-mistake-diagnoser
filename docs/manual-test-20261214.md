@@ -148,7 +148,7 @@ while (!list.items.length && page > 1 && list.total > 0) { page -= 1; ... }
 
 > 脚本坑留档：第一次跑 18 条里挂了 8 条，原因是造数据用的 `request_id` 是 `k2-1`…`k2-11`（4–5 字符），而后端校验 `request_id` 至少 8 字符，11 条全被 `400 INVALID_REQUEST` 拒了——**是测试夹具的错，不是被测代码**。改成 `k2run-0001` 这类 8 字符 ID 后全过。以后造数据先看校验规则。
 >
-> **脚本已入库（12-14 晚）**：这 18 条现在是 [`frontend/scripts/k2-history-page.mjs`](../frontend/scripts/k2-history-page.mjs)，`cd frontend && npm run test:ui:k2` 跑，输出 `PASS 1…18` 与「汇总：18/18 通过」，有失败则退出码 1。前置条件脚本会自检、不满足直接退出：后端在 `UI_BASE`（默认 `http://127.0.0.1:8010`）、**空库**、**假数据模式**（`meta.fake_mode=true`，否则 11 条 POST 会打真模型）、`frontend/dist` 是最新构建。跑完库里多 11 条，用一次性库（`DATABASE_URL=sqlite:///./data/k2.db`），别指向 `data/app.db`。需要 Node ≥ 22（全局 `WebSocket`）与本机 Chrome/Edge（`CHROME_PATH` 可指定）。`npm run build` 与 CI 都**不**跑它——浏览器不进 CI，见 #83。
+> **脚本已入库（12-14 晚）**：这 18 条现在是 [`frontend/scripts/k2-history-page.mjs`](../frontend/scripts/k2-history-page.mjs)，`cd frontend && npm run test:ui:k2` 跑，输出 `PASS 1…18` 与「汇总：18/18 通过」，有失败则退出码 1。前置条件脚本会自检、不满足直接退出：后端在 `UI_BASE`（默认 `http://127.0.0.1:8010`）、**空库**、**假数据模式**——先看 `/api/health` 的 `fake_mode`（契约 §4.1：这个字段是「此刻会不会返回演示数据」的权威来源），确认是 `true` 之后才发探针、灌数据；否则一次 `POST /api/diagnose` 就是一次真模型调用、还会在真库里留一条探针记录。`frontend/dist` 也要是最新构建。跑完库里多 11 条，用一次性库（`DATABASE_URL=sqlite:///./data/k2.db`），别指向 `data/app.db`。需要 Node ≥ 22（全局 `WebSocket`）与本机 Chrome/Edge（`CHROME_PATH` 可指定）。`npm run build` 与 CI 都**不**跑它——浏览器不进 CI，见 #83。
 
 
 ---
