@@ -250,6 +250,8 @@ npm run dev
 
 ### 生产形态：单端口同源部署
 
+> ⚠️ **部署/演示机器上先构建前端**：`dist/` 在 `.gitignore` 里，clone 下来是没有的。跳过 `npm run build` 直接起后端，`/api/health` 仍会返回 `ok`，但 `/` 与 `/report` 是 `404 {"detail":"Not Found"}`——启动日志会打一条 `WARNING 前端未构建…` 提醒你（#86）。
+
 前端路由用 `createWebHistory`，构建产物交给后端托管就能只开一个端口：
 
 ```bash
@@ -258,7 +260,8 @@ cd ../backend && uvicorn app.main:app --port 8000     # 直接访问 http://127.
 ```
 
 - `backend/app/main.py` 检测到 `frontend/dist`（含 `index.html` 与 `assets/`）时自动挂 `StaticFiles`，并把非 `/api` 的未知路径回落到 `index.html`，`/history`、`/report`、`/history/<id>` 直接刷新不再 404
-- `dist` 不存在（没跑过 build）时跳过挂载，仍走 Vite 5173 联调，服务照常启动
+- `dist` 不存在（没跑过 build）时跳过挂载，仍走 Vite 5173 联调，服务照常启动——但会打 `WARNING`，说明页面会 404 而不是「后端没起」
+- `dist/index.html` 比 `frontend/src` 旧时也会 `WARNING`（旧产物会让页面缺功能，12-05 踩过一次），看到就去重新 build
 - `/api` 前缀**永不**回落 HTML：未命中的接口返回契约形状的 `404 NOT_FOUND`，方法不匹配返回 `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）
 - 静态文件路径经规范化后校验必须落在 `dist` 内，`/../../backend/.env` 一类穿越请求拿不到文件（见 `tests/test_spa_deploy.py`）
 

@@ -128,3 +128,76 @@ def test_missing_assets_skips_mount(tmp_path):
     # 未挂载任何路由，访问根路径应 404（而非崩溃或回落）
     r = client.get("/history")
     assert r.status_code == 404
+
+
+# ---------- #86：dist 缺失 / 过期时的启动告警 ----------
+
+def test_missing_dist_warns_with_build_hint(tmp_path, caplog):
+    """干净 clone（没有 dist）起服务时，必须有一条能照着做的 WARNING，而不是只给 info。"""
+    import logging
+
+    from app.main import mount_spa
+
+    dist = tmp_path / "frontend" / "dist"
+    app = FastAPI()
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        mount_spa(app, dist)  # 目录都不存在
+
+    warnings = [r for r in caplog.records if r.levelno == logging.WARNING]
+    assert warnings, "缺 dist 时应打 WARNING"
+    msg = warnings[0].getMessage()
+    assert "npm run build" in msg
+    assert "404" in msg  # 说明后果，避免误判成「后端没起」
+
+
+def test_stale_dist_warns(tmp_path, caplog):
+    """dist 比前端源码旧时要告警（对应 12-05 旧产物导致页面缺区块那次）。"""
+    import logging
+    import os
+
+    from app.main import mount_spa
+
+    frontend = tmp_path / "frontend"
+    dist = _make_dist(frontend)  # frontend/dist
+    src = frontend / "src"
+    src.mkdir()
+    (src / "App.vue").write_text("<template/>", encoding="utf-8")
+    (frontend / "package.json").write_text("{}", encoding="utf-8")
+
+    old = 1_700_000_000
+    for p in (dist / "index.html", dist / "assets" / "app.js"):
+        os.utime(p, (old, old))
+    for p in (src / "App.vue", frontend / "package.json"):
+        os.utime(p, (old + 3600, old + 3600))  # 源码比产物新 1 小时
+
+    app = FastAPI()
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        mount_spa(app, dist)
+
+    stale = [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+    assert any("过期" in m and "npm run build" in m for m in stale), stale
+
+
+def test_fresh_dist_has_no_stale_warning(tmp_path, caplog):
+    """产物比源码新时不应误报，否则告警会被忽略。"""
+    import logging
+    import os
+
+    from app.main import mount_spa
+
+    frontend = tmp_path / "frontend"
+    dist = _make_dist(frontend)
+    src = frontend / "src"
+    src.mkdir()
+    (src / "App.vue").write_text("<template/>", encoding="utf-8")
+
+    old = 1_700_000_000
+    os.utime(src / "App.vue", (old, old))
+    for p in (dist / "index.html", dist / "assets" / "app.js"):
+        os.utime(p, (old + 3600, old + 3600))
+
+    app = FastAPI()
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        mount_spa(app, dist)
+
+    assert not [r for r in caplog.records if r.levelno == logging.WARNING]

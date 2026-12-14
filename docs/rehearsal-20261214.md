@@ -72,7 +72,8 @@
 
 - 建议：启动时检查 `frontend/dist/index.html` 是否存在，缺了就 `WARNING 前端未构建，/ 会 404（先 npm run build）`，与现有「未配置 LLM_API_KEY → 假数据模式」的告警同级；
 - 兜底：README 部署段把「clone 后先 `npm run build`」写成加粗首条（现在只在目录树与 §六 的记录里提过）。
-- 缺陷已登记 **#86**（P1，演示前建议修）。
+- 缺陷已登记 **#86**，**已修（PR #88）**：`mount_spa()` 缺 dist 时打 `WARNING 前端未构建：… / 与 /report 会返回 404（/api 不受影响）… 先 cd frontend && npm run build`；`dist/index.html` 比 `frontend/src` 旧时另打一条「可能过期」告警（1s 容差防同秒误报）。README 部署段同时把「先构建前端」提成置顶提醒。
+- 复验：临时移走 `dist` 起服务 → 出现上述 WARNING；`touch` 一个 `.vue` 再起 → 出现「旧约 7239 秒」告警；重新 `npm run build` 后两条都不再出现。自动化用例见 `tests/test_spa_deploy.py` 新增 3 条。
 
 ### 4.2 无 key 时的两条路径
 
