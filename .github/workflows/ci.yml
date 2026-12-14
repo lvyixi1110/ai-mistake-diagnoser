@@ -27,8 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 3.11 是 README 声明的最低版本，3.12 覆盖次新版；3.13 待依赖全绿后再加
-        python: ["3.11", "3.12"]
+        # 3.11 是 README 声明的最低版本，3.12 覆盖次新版；3.13 已在本机（3.13.2）
+        # 全绿跑过、依赖均有 cp313 wheel，加上来是为了提前发现「本机行、CI 不行」（#101）
+        python: ["3.11", "3.12", "3.13"]
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +46,14 @@ jobs:
 
       - name: 契约与接口测试
         run: pytest
+
+      # README 里写死的用例数与评测指标必须等于实测值（#101）。
+      # 同一类「代码变了、文档没跟着变」已发生四次（94→95→107→108），
+      # 每次都是评审时人肉抓到的——这条把它变成 CI 的事。
+      # 只在一个 Python 版本上跑：数字与解释器版本无关，跑三遍是浪费。
+      - name: 文档数字一致性
+        if: matrix.python == '3.12'
+        run: python scripts/check_doc_numbers.py
 
   frontend:
     name: frontend / build
