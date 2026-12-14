@@ -7,7 +7,7 @@
   {
     "code": "CALC-CLOSED-INTERVAL",
     "name": "闭区间最值定理",
-    "aliases": ["端点比较", "闭区间", "连续函数最值"]
+    "aliases": ["端点比较", "闭区间", "闭区间最值", "连续函数最值"]
   },
   {
     "code": "CALC-DERIV-CHAIN",
@@ -17,7 +17,7 @@
   {
     "code": "CALC-LIMIT-EQUIV",
     "name": "等价无穷小",
-    "aliases": ["极限", "等价代换", "洛必达"]
+    "aliases": ["等价代换"]
   },
   {
     "code": "CALC-INTEGRAL-SUBST",
@@ -62,7 +62,7 @@
   {
     "code": "CALC-LIMIT",
     "name": "极限计算",
-    "aliases": ["极限运算", "洛必达法则", "重要极限"],
+    "aliases": ["极限", "极限运算", "洛必达", "洛必达法则", "重要极限"],
     "children": ["CALC-LIMIT-EQUIV"]
   },
   {

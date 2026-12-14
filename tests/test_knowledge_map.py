@@ -62,3 +62,9 @@ def test_expand_codes_includes_children(vocab):
     ]
     assert expand_codes(["CALC-SERIES"], vocab) == ["CALC-SERIES"]
     assert expand_codes(["UNMAPPED", "NOT-A-CODE"], vocab) == []
+
+
+def test_limit_phrases_map_to_parent_not_equiv(vocab):
+    for phrase in ("极限计算", "极限运算", "洛必达法则", "洛必达", "重要极限", "求极限", "极限存在"):
+        assert match_vocab(phrase, vocab) == "CALC-LIMIT"
+    assert match_vocab("等价无穷小", vocab) == "CALC-LIMIT-EQUIV"
