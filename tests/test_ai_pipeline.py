@@ -60,6 +60,33 @@ def test_wrong_answer_produces_contract_shaped_result(bank):
     assert result.prompt_version == prompts.PROMPT_VERSION
 
 
+def test_bank_is_loaded_before_model_calls(monkeypatch):
+    """题库坏时应在调模型之前失败，不花冤枉钱（#68）。"""
+    import ai.pipeline.diagnose as pipeline
+    from ai.errors import RAGUnavailableError
+
+    def boom():
+        raise RAGUnavailableError("题库文件不存在")
+
+    monkeypatch.setattr(pipeline, "load_bank", boom)
+    client = FakeClient(VERDICT_WRONG, STEPS_WRONG)
+    with pytest.raises(RAGUnavailableError):
+        run(question="题", answer="答", client=client)
+    assert client.calls == [], "题库不可用时不应先调用模型"
+
+
+def test_bank_is_not_loaded_when_similar_not_needed(monkeypatch):
+    import ai.pipeline.diagnose as pipeline
+
+    def boom():
+        raise AssertionError("need_similar=False 不应加载题库")
+
+    monkeypatch.setattr(pipeline, "load_bank", boom)
+    client = FakeClient(VERDICT_CORRECT)
+    result = run(question="题", answer="答", client=client, need_similar=False)
+    assert result.similar_questions == []
+
+
 def test_client_defaults_to_deterministic_temperature():
     client = LLMClient(base_url="https://example.com/v1", api_key="test", model="test")
     assert client.temperature == 0.0
