@@ -99,6 +99,14 @@ async function submit() {
         <div v-if="error.retryable" style="margin-top: 6px; font-size: 13px">
           输入内容已为你保留，可直接重试。
         </div>
+        <div v-else style="margin-top: 6px; font-size: 13px">
+          <template
+            v-if="error.code === 'INVALID_REQUEST' || error.code === 'TEXT_TOO_LONG'"
+          >
+            请修改题面或解法后重新提交。
+          </template>
+          <template v-else>请稍后再试，或联系管理员。</template>
+        </div>
       </div>
       <button
         v-if="error.retryable"
