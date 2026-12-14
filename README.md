@@ -152,6 +152,7 @@
 | 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有标注规范 v0.2 与 6 道校准题（5 类错因各 1 道 + 1 道全对样本；#14 · #46 · #53 · #91） |
 | 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出基线（2026-12-14，deepseek-flash，提示词 v0.2.2；四项指标均有 50 题数）（#18 · #49 · #53） |
 | 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)（**v0.1 已定稿，2026-12-14**）、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 均已交付（#12 已关闭；规范经 #40 评审、#42 修复）；立项书为外部文档，不在仓库内 |
+| 演示材料 | 演示前自检、5 分钟分秒脚本、失败预案、PPT 大纲 | [`docs/demo-5min.md`](docs/demo-5min.md) 已出（对应 tag `v0.2.2`）；PPT 目前只有大纲，待定时长与评分维度后出片 |
 
 ## 8. 测试与评价方法
 
