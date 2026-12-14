@@ -128,3 +128,58 @@ def test_missing_assets_skips_mount(tmp_path):
     # 未挂载任何路由，访问根路径应 404（而非崩溃或回落）
     r = client.get("/history")
     assert r.status_code == 404
+
+
+# ---------- #86：干净 clone 起服务时的「静默 404」告警 ----------
+# 干净的 clone 里没有 frontend/dist（在 .gitignore 里），起后端后 /api/health 回 ok，
+# 但 / 与 /report 是 404 —— 人会当成「后端没起 / 端口错」排查。所以跳过挂载必须
+# 打 WARNING 且带明确的下一步命令，不能只是一行 INFO。
+
+
+def test_dist_problem_describes_three_states(tmp_path):
+    """dist_problem 要能区分「没构建」「构建不完整」「可用」三种状态。"""
+    from app.main import dist_problem
+
+    missing = tmp_path / "nope"
+    assert "不存在" in (dist_problem(missing) or ""), "目录不存在应说「不存在」"
+
+    stale = tmp_path / "half"
+    stale.mkdir()
+    assert "不完整" in (dist_problem(stale) or ""), "缺 index.html 应说「不完整」"
+
+    ok = _make_dist(tmp_path)
+    assert dist_problem(ok) is None, "完整产物不应报问题"
+
+
+def test_missing_dist_warns_loudly(tmp_path, caplog):
+    """dist 不存在时：WARNING + 告诉人 `npm run build`，并且不挂载（/ 仍是 404）。"""
+    import logging
+
+    app = FastAPI()
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        mount_spa(app, tmp_path / "no-dist-here")
+
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "未找到前端构建产物" in text
+    assert "npm run build" in text, "告警必须给出下一步命令，否则等于没说"
+    assert "404" in text, "要说清症状，否则人还是会去查后端和端口"
+
+    assert TestClient(app).get("/").status_code == 404
+
+
+def test_incomplete_dist_warns_about_rebuild(tmp_path, caplog):
+    """dist 存在但缺 index.html：告警要说「不完整」，而不是笼统的「没找到」。"""
+    import logging
+
+    dist = tmp_path / "dist"
+    (dist / "assets").mkdir(parents=True)
+    # 故意不写 index.html
+
+    app = FastAPI()
+    with caplog.at_level(logging.WARNING, logger="app.main"):
+        mount_spa(app, dist)
+
+    text = "\n".join(r.getMessage() for r in caplog.records)
+    assert "不完整" in text
+    assert "index.html" in text
+

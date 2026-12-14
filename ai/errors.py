@@ -30,6 +30,9 @@ class LLMTimeoutError(AIError):
     code = "LLM_TIMEOUT"
     retryable = True
     transient = False
+    # 与契约 §3 的错误响应示例逐字一致（此前实现里的自述是「模型调用超时」，
+    # 和文档示例对不上；改成固定文案后两边只有一个来源）
+    user_message = "诊断服务响应超时，请稍后重试。"
 
 
 class LLMRateLimitError(AIError):
@@ -41,24 +44,43 @@ class LLMRateLimitError(AIError):
 
     code = "RATE_LIMITED"
     retryable = True
+    user_message = "模型服务限流，请稍后重试。"
 
 
 class LLMFormatError(AIError):
-    """模型返回不符合约定（不是 JSON、字段缺失、枚举越界）。"""
+    """模型返回不符合约定（不是 JSON、字段缺失、枚举越界）。
+
+    异常自述里带的是**模型原始输出片段**（`ai/client.py` 的 `text[:120]`、
+    `ai/schema.py` 的 `value!r`）——那里面可能是题目原文、学生答案，属于用户内容，
+    不该出现在一个会被前端原样渲染的字段里。所以给固定文案，原文留给日志。
+    """
 
     code = "LLM_ERROR"
     retryable = True
+    user_message = "模型返回内容不符合约定，本次诊断未能完成，请重试。"
 
 
 class LLMError(AIError):
-    """模型调用失败（连接失败、4xx/5xx、鉴权错误）。"""
+    """模型调用失败（连接失败、4xx/5xx、鉴权错误）。
+
+    异常自述里可能带**上游原始报文**（`ai/client.py:122` 的 `response.text[:160]`），
+    其中含网关错误、请求 id，极端情况下还会回显密钥片段。message 会被前端渲染，
+    所以只给固定文案；原文由 `ai_exception_handler` 的 warning 日志承接。
+    """
 
     code = "LLM_ERROR"
     retryable = True
+    user_message = "模型服务暂时不可用，请稍后重试。"
 
 
 class LLMConfigError(AIError):
-    """配置缺失（没填 base_url / model）——重试没有意义。"""
+    """配置缺失（没填 base_url / model）——重试没有意义。
+
+    **有意不给 `user_message`**：这条自述里是「该填哪个环境变量」的提示
+    （`services/diagnosis.py:126`），是部署者唯一的排障线索；其中唯一的 URL 是
+    公共示例端点 `https://api.openai.com/v1`，不属于路径 / 密钥 / 上游报文。
+    涉及这句取舍的讨论见 #69。
+    """
 
     code = "INTERNAL_ERROR"
     retryable = False

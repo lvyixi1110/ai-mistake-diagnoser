@@ -93,21 +93,44 @@ app.include_router(history.router, prefix="/api")
 _DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
 
+def dist_problem(dist_dir: Path) -> str | None:
+    """检查前端构建产物是否完整，返回问题描述（None = 可以挂载）。
+
+    单独抽成函数是为了能被测试直接断言，不必去抓 import 期打的日志。
+    三种情形要分开说，因为排查动作不同：
+    - 目录不存在 → 干净 clone 的默认状态，最可能是**忘了 `npm run build`**；
+    - 有目录但缺 `index.html` / `assets` → 构建中途失败或产物被删了一半；
+    - 都齐了 → 没问题。
+    """
+    if not dist_dir.is_dir():
+        return f"未找到前端构建产物：{dist_dir} 不存在"
+    if not (dist_dir / "index.html").is_file():
+        return f"前端构建产物不完整：{dist_dir / 'index.html'} 不存在"
+    if not (dist_dir / "assets").is_dir():
+        return f"前端构建产物不完整：{dist_dir / 'assets'} 不存在"
+    return None
+
+
 def mount_spa(app: FastAPI, dist_dir: Path) -> None:
     """挂载 SPA 静态资源并注册 fallback 路由。
 
     约束：
     - 仅当 dist 目录及其 index.html、assets 子目录都存在时才挂载，否则直接跳过
       （开发期 dist 未构建 / 构建产物不完整时，退回 Vite 5173 联调，不阻塞启动）。
+      **跳过时要打 WARNING 而不是 INFO**：这条路走错时 `/api/health` 仍然回 ok，
+      只有 `/` 与 `/report` 是 404，人第一反应会是「后端没起 / 端口错」（#86）。
     - fallback 只处理**非 /api** 的路径；/api 前缀未知路径返回 404 NOT_FOUND，
       绝不回落 HTML（前端 fetch 拿到的必须是 JSON）。
     - 静态文件路径经 resolve + is_relative_to 校验，杜绝 .. 目录穿越
       （否则 /../../backend/.env 会泄露密钥、/../../data/app.db 会泄露错题记录）。
     """
-    if not (dist_dir.is_dir() and (dist_dir / "index.html").is_file() and (dist_dir / "assets").is_dir()):
-        logger.info(
-            "dist 目录不完整（缺 index.html 或 assets），跳过静态托管，"
-            "请用 Vite 开发服务器（5173）联调。dist=%s",
+    problem = dist_problem(dist_dir)
+    if problem:
+        logger.warning(
+            "%s；本次**不托管前端**：/api/health 仍会回 ok，但 / 与 /report 是 404。"
+            "如果要单端口演示，先执行 `cd frontend && npm run build` 再重启；"
+            "如果只是联调前端，用 Vite 开发服务器（5173）。dist=%s",
+            problem,
             dist_dir,
         )
         return
@@ -142,7 +165,11 @@ def mount_spa(app: FastAPI, dist_dir: Path) -> None:
 if _DIST_DIR.is_dir() and (_DIST_DIR / "index.html").is_file():
     mount_spa(app, _DIST_DIR)
 else:
-    logger.info(
-        "未找到 frontend/dist（尚未 npm run build，或产物缺 index.html），"
-        "跳过静态托管，请用 Vite 开发服务器（5173）联调。"
+    _problem = dist_problem(_DIST_DIR)
+    logger.warning(
+        "%s。当前服务**只提供 /api**（/api/health 会回 ok），/ 与 /report 是 404。"
+        "要跑单端口演示：`cd frontend && npm run build` 后重启后端；"
+        "只联调前端：用 Vite 开发服务器（5173）。dist=%s",
+        _problem,
+        _DIST_DIR,
     )

@@ -307,6 +307,118 @@ def test_rag_unavailable_maps_to_503(client, monkeypatch):
         assert leak not in message, f"503 的 message 不应包含内部路径片段：{leak}"
 
 
+def test_every_ai_error_has_fixed_user_message(client, monkeypatch):
+    """全称约束：每个 `AIError` 子类都必须自带固定文案，`LLMConfigError` 是唯一例外。
+
+    这条是「防下一个异常类」的：契约 §3 的 message 约束对**所有**错误码成立，
+    但漏一个子类不会有任何报错——新异常只要 `user_message` 留空，`str(exc)`
+    就会直出，等有人真在页面上看到内部路径才会发现。逐类扫一遍最省事。
+    """
+    import ai.errors as errors
+
+    exempt = {"LLMConfigError"}  # 有意保留排障线索，见 #69
+    classes = [
+        obj
+        for obj in vars(errors).values()
+        if isinstance(obj, type) and issubclass(obj, errors.AIError) and obj is not errors.AIError
+    ]
+    assert classes, "没扫到任何 AIError 子类，说明这条断言失效了，别当成通过"
+
+    for cls in classes:
+        if cls.__name__ in exempt:
+            assert cls.user_message is None, f"{cls.__name__} 应保留自述（排障线索）"
+            continue
+        message = cls.user_message
+        assert message, f"{cls.__name__} 缺 user_message：message 会直出 str(exc)"
+        for leak in ("C:\\", "C:/", "http://", "https://", "sk-", "/app/", "File "):
+            assert leak not in message, f"{cls.__name__}.user_message 含内部细节：{leak}"
+        assert message.endswith(("。", "！", "？")), f"{cls.__name__} 的文案应当是完整句子"
+
+
+def test_llm_error_message_hides_upstream_body(client, monkeypatch):
+    """`LLM_ERROR` → 500，message 必须是固定文案，不能带上游原始报文。
+
+    `ai/client.py:122` 把上游 4xx 的 `response.text[:160]` 拼进异常自述，里面可能是
+    网关报错、请求 id，极端情况下回显密钥片段。这段一旦直出，前端 `{{ error.message }}`
+    就把它渲染到页面上——契约 §3 的 message 约束对**所有**码都成立，不只是 503（#69）。
+    """
+    from ai.errors import LLMError
+
+    upstream = (
+        r'模型调用失败（HTTP 400）：{"error":"invalid api key",'
+        r'"key":"sk-6f0a1b2c3d4e5f60","path":"C:\work\backend\.env"}'
+    )
+    exc = LLMError(upstream)
+
+    def boom(_req):
+        raise exc
+
+    monkeypatch.setattr(diagnosis_service, "diagnose", boom)
+    res = client.post("/api/diagnose", json=payload())
+
+    assert res.status_code == 500
+    body = res.json()
+    assert body["error"]["code"] == "LLM_ERROR"
+    # 模型服务抖动值得重试，前端应显示重试按钮
+    assert body["error"]["retryable"] is True
+
+    message = body["error"]["message"]
+    assert message == LLMError.user_message
+    for leak in ("sk-6f0a", "invalid api key", "C:\\", "C:/", ".env"):
+        assert leak not in message, f"500 的 message 不应包含上游报文片段：{leak}"
+    # 详情不能因此丢掉：服务日志（ai_exception_handler 的 warning）还要能查到原文
+    assert "sk-6f0a" in str(exc)
+
+
+def test_llm_format_error_message_hides_model_output(client, monkeypatch):
+    """`LLMFormatError` → 500，message 不能回显模型原始输出。
+
+    这条比「上游报文」更硬：模型原始输出里通常带着**题目原文与学生答案**
+    （`ai/client.py:165` 的 `text[:120]`、`ai/schema.py:65` 的 `value!r`）。
+    那不属于内部凭证，但属于用户内容，不该出现在一个会被原样渲染的字段里。
+    """
+    from ai.errors import LLMFormatError
+
+    exc = LLMFormatError(f"模型返回不是 JSON：{DEMO_QUESTION}")
+
+    def boom(_req):
+        raise exc
+
+    monkeypatch.setattr(diagnosis_service, "diagnose", boom)
+    res = client.post("/api/diagnose", json=payload())
+
+    assert res.status_code == 500
+    body = res.json()
+    assert body["error"]["code"] == "LLM_ERROR"
+    message = body["error"]["message"]
+    assert message == LLMFormatError.user_message
+    assert DEMO_QUESTION[:10] not in message, "message 不应回显题面"
+    assert DEMO_QUESTION[:10] in str(exc)
+
+
+def test_llm_config_error_keeps_actionable_hint(client, monkeypatch):
+    """`INTERNAL_ERROR`（配置缺失）有意**保留**可操作提示，不给固定文案。
+
+    它是部署者唯一能知道「到底缺哪个环境变量」的线索；自述里的 URL 是公共示例端点，
+    配置项名也不敏感，清洗范围不该覆盖它（#69 的口径）。
+    """
+    from ai.errors import LLMConfigError
+
+    hint = "未配置模型：请在 .env 里填 LLM_API_KEY / LLM_BASE_URL / LLM_MODEL。"
+
+    def boom(_req):
+        raise LLMConfigError(hint)
+
+    monkeypatch.setattr(diagnosis_service, "diagnose", boom)
+    res = client.post("/api/diagnose", json=payload())
+
+    assert res.status_code == 500
+    body = res.json()
+    assert body["error"]["code"] == "INTERNAL_ERROR"
+    assert body["error"]["retryable"] is False
+    assert body["error"]["message"] == hint, "配置类错误的排障线索必须原样保留"
+
+
 def test_same_request_id_is_idempotent(client):
     body = payload()
     first = client.post("/api/diagnose", json=body).json()
