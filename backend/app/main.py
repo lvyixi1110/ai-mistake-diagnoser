@@ -92,6 +92,35 @@ app.include_router(history.router, prefix="/api")
 
 _DIST_DIR = Path(__file__).resolve().parent.parent.parent / "frontend" / "dist"
 
+# 判定 dist 是否落后于源码时看这些文件（vite 入口、配置、锁文件都可能影响产物）
+_FRONTEND_ENTRY_FILES = ("package.json", "vite.config.js", "index.html")
+# 构建与拷贝常常落在同一秒，留 1s 容差避免误报
+_STALE_TOLERANCE_SECONDS = 1.0
+
+
+def _dist_stale_seconds(dist_dir: Path) -> float | None:
+    """dist/index.html 比前端源码旧多少秒；不过期或无法判断时返回 None。"""
+    try:
+        built_at = (dist_dir / "index.html").stat().st_mtime
+    except OSError:
+        return None
+
+    frontend = dist_dir.parent
+    newest = 0.0
+    candidates = [frontend / name for name in _FRONTEND_ENTRY_FILES]
+    src = frontend / "src"
+    if src.is_dir():
+        candidates.extend(src.rglob("*"))
+    for path in candidates:
+        try:
+            if path.is_file():
+                newest = max(newest, path.stat().st_mtime)
+        except OSError:
+            continue
+
+    lag = newest - built_at
+    return lag if lag > _STALE_TOLERANCE_SECONDS else None
+
 
 def mount_spa(app: FastAPI, dist_dir: Path) -> None:
     """挂载 SPA 静态资源并注册 fallback 路由。
@@ -103,11 +132,14 @@ def mount_spa(app: FastAPI, dist_dir: Path) -> None:
       绝不回落 HTML（前端 fetch 拿到的必须是 JSON）。
     - 静态文件路径经 resolve + is_relative_to 校验，杜绝 .. 目录穿越
       （否则 /../../backend/.env 会泄露密钥、/../../data/app.db 会泄露错题记录）。
+
+    dist 缺失或过期都用 WARNING 报出来（#86）：这两种情况下 /api/health 仍然
+    ok，但 / 与 /report 会 404，演示机上极易误判成「后端没起、端口错」。
     """
     if not (dist_dir.is_dir() and (dist_dir / "index.html").is_file() and (dist_dir / "assets").is_dir()):
-        logger.info(
-            "dist 目录不完整（缺 index.html 或 assets），跳过静态托管，"
-            "请用 Vite 开发服务器（5173）联调。dist=%s",
+        logger.warning(
+            "前端未构建：%s 缺 index.html 或 assets —— / 与 /report 会返回 404（/api 不受影响）。"
+            "单端口演示前先执行 `cd frontend && npm run build`；开发期请用 Vite :5173 联调。",
             dist_dir,
         )
         return
@@ -138,11 +170,18 @@ def mount_spa(app: FastAPI, dist_dir: Path) -> None:
 
     logger.info("前端静态资源已挂载：dist=%s（单端口同源部署）", dist_root)
 
+    lag = _dist_stale_seconds(dist_dir)
+    if lag is not None:
+        logger.warning(
+            "frontend/dist 可能过期：index.html 比前端源码旧约 %.0f 秒，"
+            "页面可能是旧版本，演示前请重新 `cd frontend && npm run build`。dist=%s",
+            lag,
+            dist_root,
+        )
 
-if _DIST_DIR.is_dir() and (_DIST_DIR / "index.html").is_file():
-    mount_spa(app, _DIST_DIR)
-else:
-    logger.info(
-        "未找到 frontend/dist（尚未 npm run build，或产物缺 index.html），"
-        "跳过静态托管，请用 Vite 开发服务器（5173）联调。"
-    )
+
+# 统一走 mount_spa：它会自己判断完整性并给出可执行的告警（#86）。
+# 之前这里先判断一次 is_dir、失败时另打一条 info，文案偏「开发期联调」，
+# 单端口演示场景下看不出「页面会 404」这个后果。
+mount_spa(app, _DIST_DIR)
+
