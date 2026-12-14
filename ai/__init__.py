@@ -15,6 +15,7 @@ from .errors import (
     LLMFormatError,
     LLMRateLimitError,
     LLMTimeoutError,
+    LLMTruncatedError,
     RAGUnavailableError,
 )
 from .pipeline import Diagnosis, run
@@ -28,6 +29,7 @@ __all__ = [
     "LLMFormatError",
     "LLMRateLimitError",
     "LLMTimeoutError",
+    "LLMTruncatedError",
     "RAGUnavailableError",
     "run",
 ]

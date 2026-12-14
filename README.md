@@ -218,7 +218,7 @@ ai-mistake-diagnoser/
 │   ├── calib_predictions.json # 校准题诊断结果快照（**仅 5 道**，2026-12-10 旧快照；calib-06 只作标注样本，未跑模型）
 │   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
-├── tests/                 # 单元测试与用例（126 个）
+├── tests/                 # 单元测试与用例（132 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）；check_doc_numbers.py：README 数字校验（#101）
 ```
 
@@ -325,7 +325,7 @@ pytest
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
-当前共 **126 个用例（125 passed / 1 skipped）**：`test_contract` 31、`test_ai_pipeline` 22、`test_db` 13、`test_doc_numbers` 18、`test_spa_deploy` 9、`test_eval_script` 11、`test_sample_checks` 6、`test_knowledge_map` 5、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_db` 直测数据层（幂等 TTL 过期、软删可见性、分页越界、summary 聚合），此前这一层只有经 HTTP 的间接覆盖（#98）；`test_doc_numbers` 直测 README 数字校验脚本本身（分项相加、算术自洽、基线行四项），脚本本体 `scripts/check_doc_numbers.py` 挂在 CI 上——它读的是实测值，所以本文件里的 126、73.17% 这些数字以后不可能再悄悄漂移（#101）；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
+当前共 **132 个用例（131 passed / 1 skipped）**：`test_contract` 31、`test_ai_pipeline` 28、`test_db` 13、`test_doc_numbers` 18、`test_spa_deploy` 9、`test_eval_script` 11、`test_sample_checks` 6、`test_knowledge_map` 5、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加，连接池复用与截断降级重试随 #99 增加（6 条）；`test_db` 直测数据层（幂等 TTL 过期、软删可见性、分页越界、summary 聚合），此前这一层只有经 HTTP 的间接覆盖（#98）；`test_doc_numbers` 直测 README 数字校验脚本本身（分项相加、算术自洽、基线行四项），脚本本体 `scripts/check_doc_numbers.py` 挂在 CI 上——它读的是实测值，所以本文件里的 126、73.17% 这些数字以后不可能再悄悄漂移（#101）；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
 
 ### 持续集成
 
@@ -360,7 +360,7 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 > **进度快照（2026-12-14 收尾，按仓库现状；逐条勾选见 [#64](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/64)，总跟踪见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 **v0.2** 与 **6 道**校准题（五类错因各 1 道 + 1 道全对样本，#12 · #40 · #42 · #91）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **37 ✅ / 0 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口，清单 K2 已修）；126 个用例全绿（125 passed / 1 skipped）。
+> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 **v0.2** 与 **6 道**校准题（五类错因各 1 道 + 1 道全对样本，#12 · #40 · #42 · #91）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **37 ✅ / 0 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口，清单 K2 已修）；132 个用例全绿（131 passed / 1 skipped）。
 >
 > **仍未闭环（均不阻塞 12/15 交付）**：
 >
