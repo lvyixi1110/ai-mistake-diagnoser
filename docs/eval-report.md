@@ -172,7 +172,7 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 
 > 模型：`deepseek-chat`　提示词：`v0.2.2`　`temperature=0.0`　数据集：同一 50 题（41 错 + 9 对）
 > 预测落盘：[`data/eval_predictions_v0.2.2.json`](../data/eval_predictions_v0.2.2.json)
-> 运行：50/50 成功，0 失败；usage 合计约 12.1 万 token；单轮运行，未重复采样。
+> 运行：50/50 成功，0 失败；usage 合计 43,104 token（prompt 35,008 / completion 8,096，缓存命中 17,024）；单轮运行，未重复采样。
 
 ### 9.1 总指标对比
 
@@ -216,11 +216,19 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 
 ### 9.5 复现
 
-常规复跑：
+不调模型、直接复算已落盘的预测（项目自带评分器，不覆盖基线缓存）：
 
 ```bash
-cp data/eval_predictions.json data/eval_predictions.v0.2.1.json   # 先备份 v0.2.1 基线
-python eval_script.py --run-model                                 # 会覆盖 data/eval_predictions.json
+python eval_script.py --predictions data/eval_predictions_v0.2.2.json
 ```
 
-本次为避免覆盖基线、并支持逐题断点续跑，用的是仓库外的一次性脚本（逐题调用 `ai.pipeline.diagnose`、每题落盘），未入库；结果已按原格式存为 `data/eval_predictions_v0.2.2.json`，复算口径与 `eval_script.py` 一致（错因按 `ERROR_TYPES` 中英映射比较，对错按 50 题二分类）。
+输出与 §9.1 一致：错因 31/41 = 75.61%、误报 1/9 = 11.11%、漏报 1/41、对错 48/50 = 96.00%。
+
+要重新调用模型跑一遍（约 50 次请求，会覆盖基线缓存，先备份）：
+
+```bash
+cp data/eval_predictions.json data/eval_predictions.v0.2.1.json
+python eval_script.py --run-model
+```
+
+本次为避免覆盖基线、并支持逐题断点续跑，用的是仓库外的一次性脚本（逐题调用 `ai.pipeline.diagnose`、每题落盘），未入库；结果已按 `eval_script.py` 的同一格式存为 `data/eval_predictions_v0.2.2.json`。
