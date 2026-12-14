@@ -39,11 +39,10 @@ def test_v022_metrics_match_report():
     assert metrics["top3_with_parent"]["hit"] == 49
 
     similar = metrics["similar"]
-    assert similar["avg"] == 2.94
-    assert similar["full"] == 49
-    assert len(similar["zero"]) == 1
-    # 反常积分题库仍是空的，其余上位 code 已于 2026-12-14 补齐
-    assert set(similar["zero_by_code"]) == {"CALC-IMPROPER"}
+    assert similar["avg"] == 3.0
+    assert similar["full"] == 50
+    assert similar["zero"] == []
+    assert similar["zero_by_code"] == {}
 
     assert metrics["error_type"]["hit"] == 32
     assert metrics["error_type"]["total"] == 41

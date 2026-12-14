@@ -180,93 +180,108 @@
     "difficulty": "medium"
   },
   {
-    "text": "判断级数 $\\sum_{n=1}^{\\infty}\frac{1}{n^2}$ 是否收敛。",
+    "text": "判断级数 Σ 1/n²（n 从 1 到 ∞）是否收敛。",
     "knowledge_point": "CALC-SERIES",
     "difficulty": "easy"
   },
   {
-    "text": "判断级数 $\\sum_{n=1}^{\\infty}\frac{(-1)^n}{n}$ 是绝对收敛、条件收敛还是发散。",
+    "text": "判断级数 Σ (-1)ⁿ/n 是绝对收敛、条件收敛还是发散。",
     "knowledge_point": "CALC-SERIES",
     "difficulty": "medium"
   },
   {
-    "text": "判断级数 $\\sum_{n=1}^{\\infty}\frac{n}{2n+1}$ 是否收敛。",
+    "text": "判断级数 Σ n/(2n+1) 是否收敛。",
     "knowledge_point": "CALC-SERIES",
     "difficulty": "easy"
   },
   {
-    "text": "设 $z=x^2y+\\sin(xy)$，求 $\frac{\\partial z}{\\partial x}$ 与 $\frac{\\partial z}{\\partial y}$。",
+    "text": "设 z=x²y+sin(xy)，求 ∂z/∂x 与 ∂z/∂y。",
     "knowledge_point": "CALC-MULTIVAR",
     "difficulty": "easy"
   },
   {
-    "text": "求函数 $f(x,y)=x^2+y^2-4x+2y$ 的驻点。",
+    "text": "求函数 f(x,y)=x²+y²-4x+2y 的驻点。",
     "knowledge_point": "CALC-MULTIVAR",
     "difficulty": "medium"
   },
   {
-    "text": "求 $z=e^{xy}$ 在点 $(1,0)$ 处的全微分。",
+    "text": "求 z=e^(xy) 在点 (1,0) 处的全微分。",
     "knowledge_point": "CALC-MULTIVAR",
     "difficulty": "medium"
   },
   {
-    "text": "求微分方程 $y'=2xy$ 的通解。",
+    "text": "求微分方程 y'=2xy 的通解。",
     "knowledge_point": "CALC-ODE",
     "difficulty": "easy"
   },
   {
-    "text": "求微分方程 $y''-3y'+2y=0$ 的通解。",
+    "text": "求微分方程 y''-3y'+2y=0 的通解。",
     "knowledge_point": "CALC-ODE",
     "difficulty": "medium"
   },
   {
-    "text": "求微分方程 $y'+y=e^{-x}$ 的通解。",
+    "text": "求微分方程 y'+y=e^(-x) 的通解。",
     "knowledge_point": "CALC-ODE",
     "difficulty": "medium"
   },
   {
-    "text": "求函数 $f(x)=\\sqrt{x-1}+\\ln(3-x)$ 的定义域。",
+    "text": "求函数 f(x)=√(x-1)+ln(3-x) 的定义域。",
     "knowledge_point": "MATH-FUNC",
     "difficulty": "easy"
   },
   {
-    "text": "求函数 $f(x)=\frac{1}{x^2-4}$ 的定义域。",
+    "text": "求函数 f(x)=1/(x²-4) 的定义域。",
     "knowledge_point": "MATH-FUNC",
     "difficulty": "easy"
   },
   {
-    "text": "判断函数 $f(x)=x^3+2x$ 的奇偶性。",
+    "text": "判断函数 f(x)=x³+2x 的奇偶性。",
     "knowledge_point": "MATH-FUNC",
     "difficulty": "easy"
   },
   {
-    "text": "解不等式 $x^2-3x+2<0$。",
+    "text": "解不等式 x²-3x+2<0。",
     "knowledge_point": "MATH-INEQ",
     "difficulty": "easy"
   },
   {
-    "text": "解不等式 $|2x-1|\\le 3$。",
+    "text": "解不等式 |2x-1|≤3。",
     "knowledge_point": "MATH-INEQ",
     "difficulty": "easy"
   },
   {
-    "text": "解不等式 $\frac{x-1}{x+2}\\ge 0$。",
+    "text": "解不等式 (x-1)/(x+2)≥0。",
     "knowledge_point": "MATH-INEQ",
     "difficulty": "medium"
   },
   {
-    "text": "用反证法证明 $\\sqrt{2}$ 是无理数。",
+    "text": "用反证法证明 √2 是无理数。",
     "knowledge_point": "MATH-PROOF",
     "difficulty": "medium"
   },
   {
-    "text": "用分析法证明：若 $a>0,b>0$，则 $\frac{a+b}{2}\\ge\\sqrt{ab}$。",
+    "text": "用分析法证明：若 a>0，b>0，则 (a+b)/2≥√(ab)。",
     "knowledge_point": "MATH-PROOF",
     "difficulty": "medium"
   },
   {
-    "text": "用综合法证明：若 $a,b>0$ 且 $a+b=1$，则 $ab\\le\frac14$。",
+    "text": "用综合法证明：若 a>0，b>0 且 a+b=1，则 ab≤1/4。",
     "knowledge_point": "MATH-PROOF",
     "difficulty": "medium"
+  },
+  {
+    "text": "判断反常积分 ∫_1^∞ 1/x² dx 是否收敛，若收敛求其值。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "easy"
+  },
+  {
+    "text": "计算反常积分 ∫_0^1 1/√x dx。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "medium"
+  },
+  {
+    "text": "计算反常积分 ∫_0^∞ e^(-x) dx。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "easy"
   }
 ]
