@@ -60,6 +60,11 @@ def test_wrong_answer_produces_contract_shaped_result(bank):
     assert result.prompt_version == prompts.PROMPT_VERSION
 
 
+def test_client_defaults_to_deterministic_temperature():
+    client = LLMClient(base_url="https://example.com/v1", api_key="test", model="test")
+    assert client.temperature == 0.0
+
+
 def test_correct_answer_skips_step_generation(bank):
     client = FakeClient(VERDICT_CORRECT)
     result = run(question="求最值。", answer="全部算完，最大 18 最小 -2。", client=client, bank=bank)
