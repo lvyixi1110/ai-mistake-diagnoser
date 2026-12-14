@@ -16,10 +16,10 @@
 ----
     # 1) 正常跑一轮（会失败几题）
     LLM_MODEL=deepseek-flash python eval_script.py --run-model \
-      --predictions data/eval_predictions.flash_v022.json
+      --predictions data/eval_predictions.ablation_thinking.json
 
     # 2) 补跑失败题
-    python scripts/eval_retry.py --predictions data/eval_predictions.flash_v022.json
+    python scripts/eval_retry.py --predictions data/eval_predictions.ablation_thinking.json
 
     # 只补指定题 / 换更大的上限
     python scripts/eval_retry.py --predictions ... --ids 34 50 56 --max-tokens 8000
@@ -42,7 +42,7 @@ sys.path.insert(0, str(_ROOT))
 from ai.client import LLMClient  # noqa: E402
 from ai.pipeline import diagnose  # noqa: E402
 
-DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.flash_v022.json"
+DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.ablation_thinking.json"
 DEFAULT_DATASET = _ROOT / "data" / "eval_dataset.json"
 
 

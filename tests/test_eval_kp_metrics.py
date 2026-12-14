@@ -26,7 +26,7 @@ def _metrics(predictions: str) -> dict:
 
 
 def test_v022_metrics_match_report():
-    metrics = _metrics("data/eval_predictions.flash_v022.json")
+    metrics = _metrics("data/eval_predictions.ablation_thinking.json")
     assert metrics["model"] == "deepseek-flash"
     assert metrics["prompt_version"] == "v0.2.2"
     assert metrics["denominator"] == 50
@@ -52,7 +52,7 @@ def test_v022_metrics_match_report():
 
 def test_v021_flash_metrics_stay_reproducible():
     """§6 变更记录里 v0.2.1 + flash = 56.10% 那行要能复算，缓存不能被覆盖。"""
-    metrics = _metrics("data/eval_predictions.flash.json")
+    metrics = _metrics("data/eval_predictions.history_v021_flash.json")
     assert metrics["prompt_version"] == "v0.2.1"
     assert metrics["error_type"]["hit"] == 23
     assert metrics["error_type"]["total"] == 41
@@ -62,7 +62,7 @@ def test_v021_flash_metrics_stay_reproducible():
 
 def test_nothink_baseline_matches_report():
     """交付口径（关闭思考链）：§1 的数字必须和缓存一致，50/50 无失败。"""
-    metrics = _metrics("data/eval_predictions.flash_v022_nothink.json")
+    metrics = _metrics("data/eval_predictions.baseline.json")
     assert metrics["denominator"] == 50
     assert metrics["failed"] == []
     assert metrics["primary_exact"]["hit"] == 39

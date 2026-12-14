@@ -200,7 +200,11 @@ ai-mistake-diagnoser/
 │   └── package.json
 ├── data/                  # 评测数据（#14）
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
-│   ├── eval_predictions.json  # 50 题判定缓存（历史：chat 口径，非当前基线）
+│   ├── eval_predictions.baseline.json          # **交付基线**：flash + v0.2.2 + 关闭思考链（默认读这份，73.17% / 94.00%）
+│   ├── eval_predictions.ablation_thinking.json # 消融：flash + v0.2.2 + 开启思考链（78.05%）
+│   ├── eval_predictions.ablation_chat.json     # 消融：chat + v0.2.2（75.61%）
+│   ├── eval_predictions.history_v021_chat.json # 历史：chat + v0.2.1（12-11 基线，58.54%）
+│   ├── eval_predictions.history_v021_flash.json # 历史：flash + v0.2.1（56.10%）
 │   ├── calib_predictions.json # 校准题诊断结果快照（**仅 5 道**，2026-12-10 旧快照；calib-06 只作标注样本，未跑模型）
 │   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）

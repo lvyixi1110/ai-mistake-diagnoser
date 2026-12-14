@@ -20,8 +20,8 @@
 用法
 ----
     python scripts/eval_kp_metrics.py
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.json --json
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.ablation_thinking.json
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.history_v021_chat.json --json
 """
 
 from __future__ import annotations
@@ -48,7 +48,7 @@ ERROR_TYPES = {
     "misreading": "审题错误",
 }
 DEFAULT_DATASET = _ROOT / "data" / "eval_dataset.json"
-DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.flash_v022.json"
+DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.ablation_thinking.json"
 
 
 def load_items(path: Path) -> list[dict[str, Any]]:

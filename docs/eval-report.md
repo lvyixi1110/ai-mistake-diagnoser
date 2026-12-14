@@ -4,8 +4,8 @@
 > 提示词版本：`v0.2.2`；知识点词表：24 个 code（12 细分 + 12 上位）；`temperature=0.0`
 > **运行口径 = 生产口径**：`LLM_THINKING_DISABLED=true`、超时 60s、`max_tokens=2000`
 > 数据集：[`data/eval_dataset.json`](../data/eval_dataset.json)（50 题，错题 41 / 全对 9）
-> 原始判定：[`data/eval_predictions.flash_v022_nothink.json`](../data/eval_predictions.flash_v022_nothink.json)（本次，交付口径）
-> 复现：`LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json`
+> 原始判定：[`data/eval_predictions.baseline.json`](../data/eval_predictions.baseline.json)（本次，交付口径）
+> 复现：`LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 python eval_script.py --run-model --predictions data/eval_predictions.baseline.json`
 
 ## 1. 结论摘要
 
@@ -24,7 +24,7 @@
 
 ### 1.1 为什么这一版换了运行口径
 
-上一版（`eval_predictions.flash_v022.json`，78.05%）是**思考链开启**跑出来的，而生产链路是**关闭**的（`backend/app/services/diagnosis.py` 把 `settings.llm_thinking_disabled` 传给客户端）。两边口径不一致，数字不可比，这是 #72 评审（@Nothing-mash）指出的问题。
+上一版（`eval_predictions.ablation_thinking.json`，78.05%）是**思考链开启**跑出来的，而生产链路是**关闭**的（`backend/app/services/diagnosis.py` 把 `settings.llm_thinking_disabled` 传给客户端）。两边口径不一致，数字不可比，这是 #72 评审（@Nothing-mash）指出的问题。
 
 根因在评测工具而非模型：`eval_script.py` 的 `build_client()` 原本不读 `LLM_THINKING_DISABLED`、也不读 `LLM_TIMEOUT_SECONDS`，于是评测默认「思考链开 + 30s」，长题在 `max_tokens=2000` 处被思考链吃满、`finish_reason=length`（id 34/50/56）。**本 PR 已补上这两个环境变量的读取**（默认值不变），评测口径从此可以与生产对齐。
 
@@ -44,7 +44,7 @@
 
 ### 1.2 消融：思考链开启（旧口径，保留对照）
 
-`data/eval_predictions.flash_v022.json`：错因 32/41 = 78.05%、对错 49/50 = 98.00%、误报 1/9、漏报 0、primary 40/50（含上位 47/50）、Top-3 48/50（含上位 49/50）、相似题 3.00 道 / 满 3 道 50/50 / 零覆盖 0。3 题（id 34/50/56）在 `max_tokens=2000` 下截断，用 `scripts/eval_retry.py` 把上限抬到 6000、超时 120s 补跑后计入。
+`data/eval_predictions.ablation_thinking.json`：错因 32/41 = 78.05%、对错 49/50 = 98.00%、误报 1/9、漏报 0、primary 40/50（含上位 47/50）、Top-3 48/50（含上位 49/50）、相似题 3.00 道 / 满 3 道 50/50 / 零覆盖 0。3 题（id 34/50/56）在 `max_tokens=2000` 下截断，用 `scripts/eval_retry.py` 把上限抬到 6000、超时 120s 补跑后计入。
 
 > 两个口径的差异**不是模型变差**：思考链会让模型在「审题/笔误」这类需要自我核对的类别上更谨慎（旧口径审题 6/6、新口径 3/6），但同时拉长输出、抬高失败率与延迟。交付要的是生产口径的表现，所以正文用 §1。
 
@@ -64,13 +64,13 @@
 ```bash
 # 1) 重跑 50 题（生产口径：关闭思考链 + 60s 超时）
 LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 \
-python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json
+python eval_script.py --run-model --predictions data/eval_predictions.baseline.json
 
 # 2) 知识点 / Top-3 / 相似题三项离线复算（本报告 §1、§3.4、§4.2 的数字都由它产出）
-python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022_nothink.json
+python scripts/eval_kp_metrics.py --predictions data/eval_predictions.baseline.json
 
 # 3) 只想看错因/对错，不调模型
-python eval_script.py --predictions data/eval_predictions.flash_v022_nothink.json
+python eval_script.py --predictions data/eval_predictions.baseline.json
 ```
 
 > 若换成思考链开启的口径跑，`eval_script.py` 会有 3 题在 `max_tokens=2000` 处截断（`finish_reason=length`），需要用 `scripts/eval_retry.py` 补跑；生产口径下不需要这一步（本次 50/50 一次跑通）。
@@ -160,7 +160,7 @@ python eval_script.py --calibration --run-model
 复算入口（只走检索层，不调模型）：
 
 ```bash
-python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022_nothink.json
+python scripts/eval_kp_metrics.py --predictions data/eval_predictions.baseline.json
 ```
 
 ### 4.3 相似题「配不配」抽样（5 道校准题，2026-12-14）
@@ -225,7 +225,7 @@ python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022
 
 ## 7. 模型名说明
 
-交付基线固定为 **`deepseek-flash`**（官方端点 `https://api.deepseek.com/v1`），提示词 v0.2.2、`temperature=0.0`、`LLM_THINKING_DISABLED=true`、超时 60s。预测缓存 `eval_predictions.flash_v022_nothink.json` 是交付口径；`eval_predictions.flash_v022.json`（思考链开启，78.05%）、`eval_predictions.flash.json`（v0.2.1 + flash，56.10%）、`eval_predictions.json`（12-11 chat，58.54%）保留作历史对照，不与本次并列比较，都能用 `scripts/eval_kp_metrics.py` 复算。
+交付基线固定为 **`deepseek-flash`**（官方端点 `https://api.deepseek.com/v1`），提示词 v0.2.2、`temperature=0.0`、`LLM_THINKING_DISABLED=true`、超时 60s。预测缓存 `eval_predictions.baseline.json` 是交付口径；`eval_predictions.ablation_thinking.json`（思考链开启，78.05%）、`eval_predictions.history_v021_flash.json`（v0.2.1 + flash，56.10%）、`eval_predictions.history_v021_chat.json`（12-11 chat，58.54%）保留作历史对照，不与本次并列比较，都能用 `scripts/eval_kp_metrics.py` 复算。
 
 ## 8. 相关 Issue
 
@@ -240,7 +240,7 @@ python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022
 > 本节是 PR #73 的原始评测（chat），保留用于对比提示词效果；**交付口径以 §1 的 `deepseek-flash` + 关闭思考链为准**（73.17%）。
 
 > 模型：`deepseek-chat`　提示词：`v0.2.2`　`temperature=0.0`　数据集：同一 50 题（41 错 + 9 对）
-> 预测落盘：[`data/eval_predictions_v0.2.2.json`](../data/eval_predictions_v0.2.2.json)
+> 预测落盘：[`data/eval_predictions.ablation_chat.json`](../data/eval_predictions.ablation_chat.json)
 > 运行：50/50 成功，0 失败；usage 合计 43,104 token（prompt 35,008 / completion 8,096，缓存命中 17,024）；单轮运行，未重复采样。
 
 ### 9.1 总指标对比
@@ -281,14 +281,14 @@ python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022
 - 截图里「是否接受就在这 50 题上调参」尚未形成团队结论；本轮按「接受」执行并在此留痕。若验收要求独立验证集（如固定 10 题只做验收），需另划并重算，届时该数字要重报。
 - 只跑了一轮，没有重复采样；temperature=0 降低但不消除波动。
 - 全对样本仅 9 道，误报 1→2 对应 1 道题，22.22% 这个数的抽样误差很大。
-- 预测文件与 `eval_predictions.json` 分开存放，历史基线没有被覆盖，可随时复算对比。
+- 预测文件与 `eval_predictions.history_v021_chat.json` 分开存放，历史基线没有被覆盖，可随时复算对比。
 
 ### 9.5 复现
 
 不调模型、直接复算已落盘的预测（项目自带评分器，不覆盖基线缓存）：
 
 ```bash
-python eval_script.py --predictions data/eval_predictions_v0.2.2.json
+python eval_script.py --predictions data/eval_predictions.ablation_chat.json
 ```
 
 输出与 §9.1 一致：错因 31/41 = 75.61%、误报 1/9 = 11.11%、漏报 1/41、对错 48/50 = 96.00%。
@@ -298,11 +298,11 @@ python eval_script.py --predictions data/eval_predictions_v0.2.2.json
 ```bash
 # 交付口径（关闭思考链）
 LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 \
-python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json
+python eval_script.py --run-model --predictions data/eval_predictions.baseline.json
 
 # 思考链开启口径（会有 3 题截断，需补跑）
-LLM_MODEL=deepseek-flash python eval_script.py --run-model --predictions data/eval_predictions.flash_v022.json
-python scripts/eval_retry.py --predictions data/eval_predictions.flash_v022.json
+LLM_MODEL=deepseek-flash python eval_script.py --run-model --predictions data/eval_predictions.ablation_thinking.json
+python scripts/eval_retry.py --predictions data/eval_predictions.ablation_thinking.json
 ```
 
-`eval_script.py` 现在会读 `LLM_THINKING_DISABLED` 与 `LLM_TIMEOUT_SECONDS`（本 PR 补上，默认行为不变），所以评测口径可以和生产一致，不需要再写仓库外脚本。结果分别存为 `data/eval_predictions_v0.2.2.json`（chat）、`data/eval_predictions.flash_v022.json`（flash + 思考链）、`data/eval_predictions.flash_v022_nothink.json`（flash + 关闭思考链，交付口径）。
+`eval_script.py` 现在会读 `LLM_THINKING_DISABLED` 与 `LLM_TIMEOUT_SECONDS`（本 PR 补上，默认行为不变），所以评测口径可以和生产一致，不需要再写仓库外脚本。结果分别存为 `data/eval_predictions.ablation_chat.json`（chat）、`data/eval_predictions.ablation_thinking.json`（flash + 思考链）、`data/eval_predictions.baseline.json`（flash + 关闭思考链，交付口径）。

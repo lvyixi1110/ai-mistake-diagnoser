@@ -7,7 +7,7 @@
     python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
     python eval_script.py --limit 5        # 先跑前 5 题试水，结果写 eval_predictions.limit5.json
     python eval_script.py --calibration --run-model   # 6 道校准题，含知识点与 RAG
-    python eval_script.py --predictions data/eval_predictions.json
+    python eval_script.py --predictions data/eval_predictions.ablation_thinking.json
 
 --run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
 每次调用都会产生费用：错题会走 verdict + steps 两次模型调用。
@@ -29,7 +29,10 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASET = ROOT / "data" / "eval_dataset.json"
-DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.json"
+# 默认读**交付基线**：deepseek-flash + 提示词 v0.2.2 + 关闭思考链（与生产同口径）。
+# 不带 --predictions 跑出来的必须就是 README / 报告里声明的数（错因 30/41 = 73.17%、
+# 对错 47/50 = 94.00%）。其余缓存按命名区分基线 / 消融 / 历史，见 README §9 目录树。
+DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.baseline.json"
 DEFAULT_CALIBRATION = ROOT / "data" / "samples" / "calibration" / "calib-set.jsonl"
 DEFAULT_CALIB_PREDICTIONS = ROOT / "data" / "calib_predictions.json"
 
@@ -304,9 +307,14 @@ def _display(path: Path) -> str:
 
 
 def limit_output_path(path: Path, limit: int | None) -> Path:
-    """--limit 试水不写默认基线缓存，改写 eval_predictions.limitN.json。"""
+    """--limit 试水不写默认基线缓存，改写 eval_predictions.limitN.json。
+
+    文件名固定为 `eval_predictions.limitN.json`（不用默认缓存的 stem）：默认已改成
+    `eval_predictions.baseline.json`，再拼 stem 会得到 `eval_predictions.baseline.limit5.json`，
+    与文档写的名字对不上——试水结果本就不属于「基线 / 消融 / 历史」三档。
+    """
     if limit and path == DEFAULT_PREDICTIONS:
-        return path.with_name(f"{path.stem}.limit{limit}{path.suffix}")
+        return path.with_name(f"eval_predictions.limit{limit}{path.suffix}")
     return path
 
 
