@@ -6,7 +6,7 @@
     python eval_script.py                  # 只校验数据集；有预测缓存时顺带算一致率
     python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
     python eval_script.py --limit 5        # 先跑前 5 题试水，结果写 eval_predictions.limit5.json
-    python eval_script.py --calibration --run-model   # 5 道校准题，含知识点与 RAG
+    python eval_script.py --calibration --run-model   # 6 道校准题，含知识点与 RAG
     python eval_script.py --predictions data/eval_predictions.json
 
 --run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
@@ -213,23 +213,54 @@ def run_calibration(items: list[dict[str, Any]], client) -> list[dict[str, Any]]
 def report_calibration(
     calibration: list[dict[str, Any]], predictions: list[dict[str, Any]], model: str | None
 ) -> None:
+    """打印逐题对错与四项指标。
+
+    三种题必须分开算，否则四个数字会互相打架：
+
+    1. **未运行**（缓存里没有这条）——没跑过，不算失败，也不进任何分母。否则一加新题，
+       旧指标就被稀释成「X/6 = 66%」，读者会以为模型退步了。
+    2. **调用失败**（有记录但报 `error`）——算失败，不进分母，留在明细里。
+    3. **全对样本**（gold `is_correct = true`）——它没有错因可比，进错因/知识点/相似题的
+       分母会让「错因一致率」被一个没错因的样本蹭额度。单列「判对/判错」，不进分母；
+       这与报告 §1「错因率只统计人工判错的题」、`data/samples/README.md` 的「分母仍是 5 道错解」
+       是同一口径。
+    """
     by_id = {p.get("id"): p for p in predictions}
     error_hits = primary_hits = top3_hits = 0
     similar_counts: list[int] = []
     failed = 0
+    not_run = 0
+    ran = 0  # 只数「gold 判错」的已跑样本——它就是下面各项指标的公共分母
+    correct_ran = 0
+    correct_hits = 0
 
     print(f"{'题号':<10}{'错因一致':<8}{'primary':<8}{'Top-3':<7}{'相似题':<5}")
     for item in calibration:
-        record = by_id.get(item["id"]) or {}
+        if item["id"] not in by_id:
+            not_run += 1
+            print(f"{item['id']:<10}{'未运行':<8}")
+            continue
+        record = by_id[item["id"]]
         if record.get("error") or "error_type" not in record:
             failed += 1
             print(f"{item['id']:<10}{'调用失败':<8}")
             continue
+
+        points = record.get("knowledge_points") or []
         gold = item["label"]
+
+        if gold.get("is_correct"):
+            # 全对样本：只看「有没有被误判成错题」，不参与错因/知识点/相似题的分母
+            correct_ran += 1
+            verdict_ok = record.get("is_correct") is True
+            correct_hits += bool(verdict_ok)
+            print(f"{item['id']:<10}{'判对' if verdict_ok else '误判成错题':<8}")
+            continue
+
+        ran += 1
         gold_error = ERROR_TYPES.get(gold["error_type"], gold["error_type"])
         predicted_error = ERROR_TYPES.get(record.get("error_type"), record.get("error_type"))
         error_ok = predicted_error == gold_error
-        points = record.get("knowledge_points") or []
         primary_ok = bool(points) and points[0] == gold["knowledge_points"][0]
         top3_ok = gold["knowledge_points"][0] in points[:3]
         similar_counts.append(len(record.get("similar") or []))
@@ -241,12 +272,13 @@ def report_calibration(
             f"{'是' if top3_ok else '否':<8}{len(record.get('similar') or []):<5}"
         )
 
-    total = len(calibration)
     def ratio(n: int) -> str:
-        return f"{n}/{total} = {n / total * 100:.2f}%" if total else "0/0"
+        return f"{n}/{ran} = {n / ran * 100:.2f}%" if ran else "0/0"
 
     if model:
-        print(f"\n模型: {model}")
+        print(f"\n模型: {model}（缓存生成时）")
+    if not_run:
+        print(f"未运行: {not_run} 题（缓存里没有，不计入下面任何分母）")
     if failed:
         print(f"调用失败: {failed} 题")
     print(f"错因辨别一致率: {ratio(error_hits)}")
@@ -256,6 +288,11 @@ def report_calibration(
         print(
             f"相似题: 平均 {sum(similar_counts) / len(similar_counts):.1f} 道，"
             f"满 3 道的题 {sum(1 for n in similar_counts if n >= 3)}/{len(similar_counts)}"
+        )
+    if correct_ran:
+        print(
+            f"全对样本判对: {correct_hits}/{correct_ran}"
+            "（只看是否误判成错题，不进上面任何分母）"
         )
 
 
@@ -378,7 +415,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
     parser.add_argument("--run-model", action="store_true", help="调真实模型跑评测并写预测缓存")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，用于试水")
-    parser.add_argument("--calibration", action="store_true", help="改用 5 道校准题，测知识点与 RAG")
+    parser.add_argument("--calibration", action="store_true", help="改用 6 道校准题，测知识点与 RAG")
     parser.add_argument("--calib-set", type=Path, default=DEFAULT_CALIBRATION)
     parser.add_argument("--calib-predictions", type=Path, default=DEFAULT_CALIB_PREDICTIONS)
     return parser.parse_args()
@@ -390,7 +427,7 @@ def run_calibration_mode(args: argparse.Namespace) -> int:
         return 1
     calibration = load_calibration(args.calib_set)
     print("=" * 46)
-    print("5 道校准题 · 真实诊断（含知识点与相似题）")
+    print("6 道校准题 · 真实诊断（含知识点与相似题）")
     print("=" * 46)
 
     predictions, model = load_predictions(args.calib_predictions)

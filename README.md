@@ -141,7 +141,7 @@
 | --- | --- | --- |
 | B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式与**单端口同源部署**均可用（`npm run build` 后由后端挂 `StaticFiles` + SPA fallback，见第 10 节、#57） |
 | AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；真实链路已用 `deepseek-flash` 跑通，见 [`docs/eval-report.md`](docs/eval-report.md) |
-| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46 · #53） |
+| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有标注规范 v0.2 与 6 道校准题（5 类错因各 1 道 + 1 道全对样本；#14 · #46 · #53 · #91） |
 | 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出基线（2026-12-14，deepseek-flash，提示词 v0.2.2；四项指标均有 50 题数）（#18 · #49 · #53） |
 | 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)（**v0.1 已定稿，2026-12-14**）、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 均已交付（#12 已关闭；规范经 #40 评审、#42 修复）；立项书为外部文档，不在仓库内 |
 
@@ -201,10 +201,10 @@ ai-mistake-diagnoser/
 ├── data/                  # 评测数据（#14）
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
 │   ├── eval_predictions.json  # 50 题判定缓存（历史：chat 口径，非当前基线）
-│   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
-│   └── samples/           # 标注规范、5 道校准题
+│   ├── calib_predictions.json # 校准题诊断结果快照（**仅 5 道**，2026-12-10 旧快照；calib-06 只作标注样本，未跑模型）
+│   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
-├── tests/                 # 单元测试与用例（67 个）
+├── tests/                 # 单元测试与用例（94 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）
 ```
 
@@ -308,7 +308,7 @@ pytest
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
-当前共 **90 个用例（89 passed / 1 skipped）**：`test_contract` 30、`test_ai_pipeline` 22、`test_spa_deploy` 9、`test_sample_checks` 6、`test_eval_script` 7、`test_knowledge_map` 5、`test_knowledge_vocab` 3、`test_diagnose_real` 5、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
+当前共 **94 个用例（93 passed / 1 skipped）**：`test_contract` 30、`test_ai_pipeline` 22、`test_spa_deploy` 9、`test_eval_script` 11、`test_sample_checks` 6、`test_knowledge_map` 5、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
 
 ### 持续集成
 
@@ -343,16 +343,15 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 > **进度快照（2026-12-14 收尾，按仓库现状；逐条勾选见 [#64](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/64)，总跟踪见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **36 ✅ / 1 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口；那 1 ⚠️ 是清单 K2，见下）；90 个用例全绿（89 passed / 1 skipped）。
+> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 **v0.2** 与 **6 道**校准题（五类错因各 1 道 + 1 道全对样本，#12 · #40 · #42 · #91）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **36 ✅ / 1 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口；那 1 ⚠️ 是清单 K2，见下）；94 个用例全绿（93 passed / 1 skipped）。
 >
 > **仍未闭环（均不阻塞 12/15 交付）**：
 >
 > - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单
-> - **#91** 标注规范 v0.2：3 条错因裁决未写进规范，校准集缺 1 道「全对」样本（#13 的遗留）
 > - **清单 K2**（[`docs/manual-test.md`](docs/manual-test.md) §五，**待修**，前端）：空库访问 `?page=3` 时页面正常但 URL 不回落最后一页。契约 §4.2 已写「服务端不回退、前端负责回退到最后一页」，按缺陷处理；12-14 执行记录里按清单允许记了 ⚠️（该条无独立 issue，登记在清单 §五 的 K2）
 > - **二期清单**：holdout 数据集重提错因分（当前 73.17% 属样本内）、`MATH-ALG` 补题、「配不配」抽样从 5 道扩到 20+、前端数学渲染
 >
-> 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化、标注规范 v0.2）和一个待修的前端小缺陷（清单 K2），都不影响本期验收。
+> 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化）和一个待修的前端小缺陷（清单 K2），都不影响本期验收。
 
 ### 风险与对策
 
@@ -495,7 +494,7 @@ git tag -a v0.2.0-m2 -m "M2 完成：真实诊断链路接通" origin/dev && git
 | 3 | 私有题库的数据来源、规模与初始化方式 | 固定题库 **57 道**（19 个 code × 3），随仓库交付、关键词检索召回；向量检索列二期。覆盖 7 个原无题的上位 code，50 题零覆盖 **12 → 0**（12 是 36 题旧题库的交付口径；同一旧题库下思考链口径为 13；题库补至 57 道后两种口径均为 0，报告 §1.2 是补齐后的数） | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
 | 4 | 例会时间与日常沟通群 | 联系人已定（李奕欣 2147856575@qq.com）；实际协作以 Issue / PR 评论 + 群聊为主（12-10 至 12-14 的 review 时间戳可查），例会时间未写入仓库 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 DeepSeek OpenAI 兼容端点，**交付基线 `deepseek-flash`**，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 v0.1，v0.2 待补三条裁决见 [#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)，[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 DeepSeek OpenAI 兼容端点，**交付基线 `deepseek-flash`**，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 **v0.2**（2026-12-14，三条错因裁决 +#91，[#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)），[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
 
 ---
 

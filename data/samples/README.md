@@ -9,8 +9,8 @@ data/samples/
 ├── README.md                 # 本文件
 ├── schema.json               # 单条记录的 JSON Schema（字段、枚举、必填）
 ├── calibration/
-│   ├── calib-set.jsonl       # 5 道校准题（每类错因 1 道），含参考答案，冻结
-│   └── calib-blind.jsonl     # 同 5 题，去掉 label 与 note，试标时用这份
+│   ├── calib-set.jsonl       # 6 道校准题（五类错因各 1 道 + 1 道全对样本），含参考答案，冻结
+│   └── calib-blind.jsonl     # 同 6 题，去掉 label 与 note，试标时用这份
 ├── trial/                    # 各人试标结果，各自一个文件
 │   └── anno-<github>.jsonl   # 看过答案之后才标的，加 -nonblind 后缀
 └── eval-50.jsonl             # 50 道评测集，12/09 冻结后生成
@@ -35,7 +35,7 @@ data/samples/
 标注前先通读规范，再按下面的顺序做：
 
 1. 复制 `calibration/calib-blind.jsonl` 到 `trial/anno-<你的GitHub名>.jsonl`。这份已经只剩题面与错解，**没有 `label`，也没有写着正确答案的 `note`**；把你判的结果补成 `label`（六个字段）加 `note`、`annotator`、`annotated_at`；
-2. 独立标完 5 道再对答案，别中途翻 `calibration/calib-set.jsonl`——那份带参考答案；
+2. 独立标完 6 道再对答案，别中途翻 `calibration/calib-set.jsonl`——那份带参考答案（6 道里有 1 道是全对样本 `calib-06`，别漏标）；
 3. 跑校验，确认格式没问题：
 
 ```bash
@@ -57,7 +57,9 @@ python scripts/check_samples.py data/samples/trial/anno-a.jsonl --compare data/s
 
 ## 门槛
 
-- 试标 5 题：错因一致率 ≥ 4/5、primary 知识点一致率 ≥ 4/5，才算口径对齐，可以开标 50 题。
+- 试标 6 题（5 道错解 + 1 道全对样本 `calib-06`）：错因一致率 ≥ 4/5、primary 知识点一致率 ≥ 4/5，才算口径对齐，可以开标 50 题。
+  - 错因的分母仍是 **5 道错解**，不是 6——这与报告口径一致（报告 §1 的错因一致率只统计人工判错的题，全对样本不参与）。
+  - 全对样本单独看一条：`calib-06` 必须判成 `is_correct: true`（`error_type` / `error_step_no` 为 `null`）。判成错题说明「全对分支」的口径没对齐，和错因一致率是两件事。
 - 50 题阶段三人两两算 Cohen's κ：错因 κ < 0.6 先补规范，不硬标。
 
 ## 提交与冻结
