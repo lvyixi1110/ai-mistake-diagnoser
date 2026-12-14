@@ -256,6 +256,47 @@ def test_overlong_question_returns_text_too_long(client):
     assert res.json()["error"]["code"] == "TEXT_TOO_LONG"
 
 
+def test_empty_question_is_invalid_request_not_422(client):
+    """空题面走字段校验的 400，**不引入 422**。
+
+    契约 §3 曾列过 `422 QUESTION_UNPARSEABLE`（「题面无法识别」），但全仓
+    没有实现它：判「有没有实质内容」只能靠关键词，「求导」「证一下」这类
+    合法短题面会被误伤。已按 #11 后端 review 的结论从契约删掉，这里锁住
+    「删掉之后仍然只有 400 一条路」，免得以后又有人补一个 422 回来。
+    """
+    res = client.post(
+        "/api/diagnose",
+        json=payload(question={"text": "", "subject": "math"}),
+    )
+    assert res.status_code == 400
+    assert res.json()["error"]["code"] == "INVALID_REQUEST"
+    assert res.json()["error"]["retryable"] is False
+
+
+def test_rag_unavailable_maps_to_503(client, monkeypatch):
+    """题库不可用 → 503 `RAG_UNAVAILABLE`，且是**整单失败**，不是空相似题的 200。
+
+    `ai/rag/retriever.py::QuestionBank.load` 在题库文件缺失 / 非法 JSON /
+    结构不符时抛 `RAGUnavailableError`，需要有人锁住它到 HTTP 的映射：
+    `core/errors.py::ai_exception_handler` 的 `status_by_code` 一旦漏掉这条，
+    会静默降级成 500，前端就分不清「检索挂了」和「服务崩了」。
+    """
+    from ai.errors import RAGUnavailableError
+
+    def boom(_req):
+        raise RAGUnavailableError("题库文件不存在：ai/rag/questions.json")
+
+    monkeypatch.setattr(diagnosis_service, "diagnose", boom)
+    res = client.post("/api/diagnose", json=payload())
+
+    assert res.status_code == 503
+    body = res.json()
+    assert body["error"]["code"] == "RAG_UNAVAILABLE"
+    assert body["error"]["retryable"] is True
+    # 错误响应也要带追踪 ID（契约 §3「错误响应」统一结构）
+    assert body["request_id"]
+
+
 def test_same_request_id_is_idempotent(client):
     body = payload()
     first = client.post("/api/diagnose", json=body).json()

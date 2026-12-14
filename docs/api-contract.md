@@ -171,9 +171,8 @@
 
 | HTTP | `error.code` | 含义 | `retryable` |
 | --- | --- | --- | --- |
-| 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `student_answer.text` 为空） | false |
+| 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `question.text` 或 `student_answer.text` 为空） | false |
 | 400 | `TEXT_TOO_LONG` | 题面或解法超长 | false |
-| 422 | `QUESTION_UNPARSEABLE` | 题面无法识别（如纯图片描述、无实质内容） | false |
 | 404 | `NOT_FOUND` | 错题记录不存在或已删除（`history` 系列接口），或接口路径不存在（`/api` 命名空间下未命中的路由） | false |
 | 405 | `METHOD_NOT_ALLOWED` | 接口路径存在但请求方法不被支持（如对 `GET /api/diagnose` 发 `POST`）；响应带 `Allow` 头列出支持的方法 | false |
 | 429 | `RATE_LIMITED` | 触发限流 | true |
@@ -181,8 +180,10 @@
 | 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
 | 501 | `PIPELINE_NOT_READY` | 已配置模型密钥，但真实诊断链路尚未接入（骨架阶段专有：宁可失败，不把演示数据当结果返回） | false |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
-| 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
+| 503 | `RAG_UNAVAILABLE` | 题库不可用（题库文件缺失 / 非法 JSON / 结构不是题目数组）→ **本次诊断整单失败**，不返回半成品结果 | true |
 
+> **题面「无实质内容」不设独立错误码**：空题面按字段校验返回 `400 INVALID_REQUEST`；「纯图片描述」「我不会」这类有字面内容、无解题信息的输入交给模型判定，结论落在 `verdict`（通常 `misreading` 或 `is_correct=false`），**不设 422**——判「有没有实质内容」靠关键词会误伤「求导」「证一下」这类合法短题面。
+>
 > **方法不匹配时的状态码口径**：取决于**来信方法是不是 GET**，而不是目标接口支持什么。
 >
 > - 来信**不是 GET**（例：向只支持 GET 的 `/api/history` 发 `POST`）：业务路由与 SPA catch-all 都只是 PARTIAL match，先注册的业务路由胜出 → `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）。开发模式与同源部署一致。
@@ -197,7 +198,7 @@
 | `similar_questions` 为空数组 | 保留「相似练习」区块，说明「本题暂未匹配到相关练习题」，不显示空列表 |
 | `steps[]` 只有首个出错步骤 | 分步对照区只渲染已有步骤，不补占位 |
 | `knowledge_points` 为空 | 显示「暂无知识点标签」，不打红叉、不阻塞报告 |
-| `503 RAG_UNAVAILABLE` | 报告正常展示，相似题区提示「暂时无法推荐相似题」 |
+| `503 RAG_UNAVAILABLE` | **请求失败，报告无法生成**（题库不可用时整单不出结果）：提示「暂时无法完成诊断」并给重试入口，**不清空表单**（与 504 同一套处理） |
 | `504 LLM_TIMEOUT` | 保留用户输入，显示重试按钮，**不清空表单** |
 | 任一字段缺失（后端异常） | 报告页按「部分结果」渲染，缺失模块折叠，不得整页白屏 |
 
