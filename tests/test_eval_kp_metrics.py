@@ -39,19 +39,11 @@ def test_v022_metrics_match_report():
     assert metrics["top3_with_parent"]["hit"] == 49
 
     similar = metrics["similar"]
-    assert similar["avg"] == 2.22
-    assert similar["full"] == 37
-    assert len(similar["zero"]) == 13
-    # 零覆盖必须全部落在题库没有题的上位考点，出现别的 code 说明是检索退化而非题库缺口
-    assert set(similar["zero_by_code"]) == {
-        "CALC-SERIES",
-        "CALC-MULTIVAR",
-        "CALC-ODE",
-        "CALC-IMPROPER",
-        "MATH-FUNC",
-        "MATH-INEQ",
-        "MATH-PROOF",
-    }
+    assert similar["avg"] == 2.94
+    assert similar["full"] == 49
+    assert len(similar["zero"]) == 1
+    # 反常积分题库仍是空的，其余上位 code 已于 2026-12-14 补齐
+    assert set(similar["zero_by_code"]) == {"CALC-IMPROPER"}
 
     assert metrics["error_type"]["hit"] == 32
     assert metrics["error_type"]["total"] == 41
@@ -65,8 +57,8 @@ def test_v021_flash_metrics_stay_reproducible():
     assert metrics["prompt_version"] == "v0.2.1"
     assert metrics["error_type"]["hit"] == 23
     assert metrics["error_type"]["total"] == 41
-    assert metrics["similar"]["avg"] == 2.28
-    assert metrics["similar"]["full"] == 38
+    assert metrics["similar"]["avg"] == 3.0
+    assert metrics["similar"]["full"] == 50
 
 
 def test_nothink_baseline_matches_report():
@@ -78,9 +70,10 @@ def test_nothink_baseline_matches_report():
     assert metrics["primary_with_parent"]["hit"] == 46
     assert metrics["top3_exact"]["hit"] == 49
     assert metrics["top3_with_parent"]["hit"] == 49
-    assert metrics["similar"]["avg"] == 2.28
-    assert metrics["similar"]["full"] == 38
-    assert len(metrics["similar"]["zero"]) == 12
+    assert metrics["similar"]["avg"] == 3.0
+    assert metrics["similar"]["full"] == 50
+    assert len(metrics["similar"]["zero"]) == 0
+    assert metrics["similar"]["zero_by_code"] == {}
     assert metrics["error_type"]["hit"] == 30
     assert metrics["error_type"]["total"] == 41
     assert metrics["false_alarm"] == {"hit": 2, "total": 9}
