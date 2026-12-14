@@ -175,7 +175,7 @@ python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022
 | calib-02 行列式（余子式符号） | `ALG-DETERMINANT` easy：3 阶数字行列式 | ✅ 对练 | 按行展开，符号是主要易错点 |
 | | `ALG-DETERMINANT` medium：3 阶对称行列式 | ✅ 对练 | 同上 |
 | | `ALG-DETERMINANT` hard：4 阶行列式 | ⚠️ 部分 | 方法同，但 4 阶展开的计算量把符号错误淹没了 |
-| calib-03 贝叶斯 / 基率 | `PROB-BAYES` medium：同款疾病检测题 | ❌ 不配 | 与源题几乎逐字相同（只改了问法），属于近重复，不是迁移练习 |
+| calib-03 贝叶斯 / 基率 | `PROB-BAYES` medium：邮件过滤器（垃圾邮件 20%，误判率 5%） | ✅ 对练 | 同样是基率 + 逆概，换场景正好检验是否会套用 |
 | | `PROB-CONDITIONAL` medium：掷骰子条件概率 | ⚠️ 部分 | 同属条件概率，但不练基率忽略 / 贝叶斯 |
 | | `PROB-BAYES` medium：袋中不放回取球 | ⚠️ 部分 | 练条件概率与全概率，不是「阳性→患病」的逆概结构 |
 | calib-04 极值（代入算错） | `CALC-DERIV-EXTREMUM` medium：`x^3-3x^2+1` 的极值 | ✅ 对练 | 同结构，正好练驻点代入 |
@@ -185,9 +185,10 @@ python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022
 | | `CALC-DERIV-EXTREMUM` medium：`x^3-12x` 在 `[-3,3]` | ⚠️ 部分 | 有区间但无「舍去负根」的陷阱 |
 | | `CALC-DERIV-EXTREMUM` medium：`x^3-3x^2+1` 极值 | ⚠️ 部分 | 无定义域限制，不练漏读条件 |
 
-**汇总：7 ✅ / 7 ⚠️ / 1 ❌。** 15 条都落在同 code（按考点算 100% 命中），但只有 **7/15 直接对练**；1 条是近重复。
+**汇总：8 ✅ / 7 ⚠️ / 0 ❌。** 15 条都落在同 code（按考点算 100% 命中），其中 **8/15 直接对练**。
 
-- **近重复是题库问题**：`ai/rag/questions.json` 第 22 条与 `calib-03` 只差问法，检索只排除「归一化后完全相同」的题干，挡不住这种改写。建议替换该题，或把排除规则收紧到「高相似度」；处理前先在 #18 留档。
+- **近重复已处理**：`ai/rag/questions.json` 原第 22 条与 `calib-03` 几乎逐字相同，已替换为「邮件过滤器」版贝叶斯题（PR #82）；题库仍为 36 道，50 题相似题覆盖数不变（2.28 / 38 / 12）。
+- **检索排除规则仍是「归一化后完全相同」**，这次靠换题解决个案；后续若再出现改写型重复，建议把排除阈值收紧到高相似度。
 - **样本只有 5 道**，结论是定性参考，不进入验收阈值；但它说明「覆盖 76%」不等于「76% 的推荐都对练」。
 - calib-04 的第 1 条是换常数近变体，作为计算练习可用，但多样性偏低。
 
