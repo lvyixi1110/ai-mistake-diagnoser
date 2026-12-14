@@ -31,8 +31,7 @@ const secondaryLabels = computed(() =>
   <div>
     <div v-if="meta.fake_mode" class="banner banner-warning">
       <div class="banner-body">
-        <strong>当前为演示（假数据）模式</strong>：没有可用的模型密钥，下面的结论与分步解析是
-        <strong>固定示例、与您提交的题目无关</strong>，仅用于界面联调。
+        <strong>当前为演示（假数据）模式</strong>：没有可用的模型密钥，下面的结论与分步解析是<strong>固定示例、与您提交的题目无关</strong>，仅用于界面联调。
       </div>
     </div>
 

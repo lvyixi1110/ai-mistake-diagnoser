@@ -152,7 +152,7 @@
 > 「**【演示模式·固定示例，与您提交的题目无关】**」开头，报告页同时挂横栏
 > （`DiagnosisReport.vue`）。原因是演示当天密钥失效退到假数据模式时，若只标一条黄条而不解释，
 > 观众会读成「系统根本没读题」（#102）。`tests/test_contract.py::test_demo_result_is_labeled_fake`
-> 锁这两点。
+> 锁 `summary` 前缀；横栏这一半目前只能靠 `docs/manual-test.md` 第 10 条手工核对（前端无测试基建，见 #83）。
 
 #### 设计约束（AI 侧必须遵守）
 
