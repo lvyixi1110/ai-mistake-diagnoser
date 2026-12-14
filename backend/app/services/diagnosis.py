@@ -177,6 +177,12 @@ def _real_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
 
 
 def _demo_response(req: DiagnoseRequest) -> DiagnoseResponse:
+    """假数据模式的固定示例（#102）。
+
+    这份内容**与用户提交的题目无关**，所以结论里必须自带声明：演示当天若密钥失效、
+    服务退到假数据模式，台上不会出现「问什么题都说你漏了端点 x=4」却没有任何解释——
+    那会被观众读成「模型根本没读题」。前端报告页同时也有一条横栏（DiagnosisReport.vue）。
+    """
     settings = get_settings()
     similar: list[SimilarQuestion] = []
     if req.options.need_similar_questions:
@@ -191,8 +197,8 @@ def _demo_response(req: DiagnoseRequest) -> DiagnoseResponse:
             error_type=ErrorType.logic_gap,
             secondary_types=[],
             summary=(
-                "前两步求导与驻点计算正确，第 3 步只比较了两个驻点、漏掉端点 x=4，"
-                "最大值被算成 2（实际为 18）。"
+                "【演示模式·固定示例，与您提交的题目无关】"
+                "第 3 步只比较了两个驻点、漏掉端点 x=4，最大值被算成 2（实际为 18）。"
             ),
         ),
         steps=copy.deepcopy(_DEMO_STEPS),

@@ -135,6 +135,14 @@
 - 全学科题库的完整覆盖（题库范围以标注数据集为准）。
 - 主观题（作文、论述题）的自动评分。
 
+**已知限制**（写下来，别让它在演示当天变成惊讶，见 [#102](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/102)）：
+
+- **单用户、无隔离**：`diagnoses` 表没有 user 字段，`/api/history` 返回全局列表。本期不做账号体系（加了就要做登录，得不偿失）；**两台客户端同时用会看到彼此的记录**。
+- **单进程 / 单 worker**：SQLite 本地文件 + 进程内锁，默认假设一个 uvicorn worker；多 worker 下幂等与软删的并发语义没有保证（[#98](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/98)）。
+- **自身不限流**：429 是把上游的限流翻译过来，本服务不按 IP / `request_id` 限速——每个请求都是两次模型调用，成本由调用方决定。
+- **假数据模式返回固定示例**：没有可用密钥时 `meta.fake_mode=true`，结论与分步解析是**固定示例、与所提题目无关**（`verdict.summary` 带「【演示模式·固定示例…】」前缀，报告页有横栏）。
+- **演示部署只监听本机**：`uvicorn ... --port 8000` 默认绑 `127.0.0.1`，不要改成 `0.0.0.0` 开到公网——无鉴权、无限流（见第 10 节）。
+
 ## 7. 交付成果
 
 | 交付物 | 说明 | 当前位置 / 状态 |
@@ -270,6 +278,7 @@ cd ../backend && uvicorn app.main:app --port 8000     # 直接访问 http://127.
 - `dist/index.html` 比 `frontend/src` 旧时也会 `WARNING`（旧产物会让页面缺功能，12-05 踩过一次），看到就去重新 build
 - `/api` 前缀**永不**回落 HTML：未命中的接口返回契约形状的 `404 NOT_FOUND`，方法不匹配返回 `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）
 - 静态文件路径经规范化后校验必须落在 `dist` 内，`/../../backend/.env` 一类穿越请求拿不到文件（见 `tests/test_spa_deploy.py`）
+- **只监听 `127.0.0.1`**（uvicorn 不传 `--host` 时的默认）：本服务无鉴权、无自身限流，演示机别绑 `0.0.0.0` 开到公网（#102）；需要同网段访问时优先用 SSH 端口转发
 
 ### 数据库
 
