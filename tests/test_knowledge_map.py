@@ -48,6 +48,7 @@ def test_children_point_to_existing_leaf_codes(vocab):
 
 
 def test_expand_codes_includes_children(vocab):
+    assert expand_codes(["CALC-LIMIT"], vocab) == ["CALC-LIMIT", "CALC-LIMIT-EQUIV"]
     assert expand_codes(["CALC-DERIV"], vocab) == ["CALC-DERIV", "CALC-DERIV-CHAIN"]
     assert expand_codes(["CALC-DEF-INTEGRAL"], vocab) == [
         "CALC-DEF-INTEGRAL",
@@ -61,3 +62,9 @@ def test_expand_codes_includes_children(vocab):
     ]
     assert expand_codes(["CALC-SERIES"], vocab) == ["CALC-SERIES"]
     assert expand_codes(["UNMAPPED", "NOT-A-CODE"], vocab) == []
+
+
+def test_limit_phrases_map_to_parent_not_equiv(vocab):
+    for phrase in ("极限计算", "极限运算", "洛必达法则", "洛必达", "重要极限", "求极限", "极限存在"):
+        assert match_vocab(phrase, vocab) == "CALC-LIMIT"
+    assert match_vocab("等价无穷小", vocab) == "CALC-LIMIT-EQUIV"
