@@ -177,7 +177,7 @@ ai-mistake-diagnoser/
 │   ├── api-contract.md    # 诊断服务接口契约（v0.1，2026-12-14 定稿）
 │   ├── knowledge-points.md # 知识点词表 v0.1（24 个 code：12 细分 + 12 上位）
 │   ├── manual-test.md     # 手工回归清单（37 条）
-│   ├── manual-test-20261214.md # 12/14 回归执行记录（34 ✅ / 1 ⚠️ / 2 ❌）
+│   ├── manual-test-20261214.md # 12/14 回归执行记录（36 ✅ / 1 ⚠️ / 0 ❌，复验后）
 │   └── eval-report.md     # 真实模型基线（2026-12-14）
 ├── backend/               # FastAPI 服务
 │   ├── app/
