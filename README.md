@@ -202,11 +202,11 @@ ai-mistake-diagnoser/
 │   └── package.json
 ├── data/                  # 评测数据（#14）
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
-│   ├── eval_predictions.flash_v022_nothink.json  # **默认 / 交付口径**：flash + v0.2.2 + 关思考链
-│   ├── eval_predictions.flash_v022.json          # 消融：flash + v0.2.2 + 开思考链（78.05%）
-│   ├── eval_predictions.flash.json               # 历史：flash + v0.2.1（56.10%）
-│   ├── eval_predictions_v0.2.2.json              # 消融：chat + v0.2.2
-│   ├── eval_predictions.json                     # 历史：chat + v0.2.1（58.54%，12-11）
+│   ├── eval_predictions.flash_v022_nothink.json  # 默认/交付口径：flash + v0.2.2 + 关思考链 → 73.17% / 94.00%
+│   ├── eval_predictions.flash_v022.json          # 消融：flash + v0.2.2 + 开思考链 → 78.05% / 98.00%
+│   ├── eval_predictions.flash.json               # 历史：flash + v0.2.1 → 56.10% / 96.00%
+│   ├── eval_predictions_v0.2.2.json              # 消融：chat + v0.2.2 → 75.61% / 96.00%
+│   ├── eval_predictions.json                     # 历史：chat + v0.2.1（12-11）→ 58.54% / 92.00%
 │   ├── calib_predictions.json # 校准题诊断结果快照（**仅 5 道**，2026-12-10 旧快照；calib-06 只作标注样本，未跑模型）
 │   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）

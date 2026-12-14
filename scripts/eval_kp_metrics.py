@@ -19,9 +19,9 @@
 
 用法
 ----
-    python scripts/eval_kp_metrics.py
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.json --json
+    python scripts/eval_kp_metrics.py                              # 默认 = 交付口径缓存
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json   # 消融：开思考链
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.json --json      # 历史：chat v0.2.1
 """
 
 from __future__ import annotations
