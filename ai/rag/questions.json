@@ -105,7 +105,7 @@
     "difficulty": "medium"
   },
   {
-    "text": "某疾病在人群中的患病率为 0.1%。检测灵敏度为 99%（患病者检测呈阳性），假阳性率为 1%（未患病者检测呈阳性）。某人检测结果为阳性，求他实际患病的概率。",
+    "text": "某邮件系统中垃圾邮件占 20%、正常邮件占 80%。过滤器把垃圾邮件判为垃圾的概率为 95%，把正常邮件误判为垃圾的概率为 5%。一封邮件被判为垃圾，求它实际是垃圾邮件的概率。",
     "knowledge_point": "PROB-BAYES",
     "difficulty": "medium"
   },
@@ -178,5 +178,110 @@
     "text": "甲、乙两台机器产量分别占 60% 和 40%，次品率分别为 2% 和 5%。任取一件是次品，求它来自甲机器的概率。",
     "knowledge_point": "PROB-BAYES",
     "difficulty": "medium"
+  },
+  {
+    "text": "判断级数 Σ 1/n²（n 从 1 到 ∞）是否收敛。",
+    "knowledge_point": "CALC-SERIES",
+    "difficulty": "easy"
+  },
+  {
+    "text": "判断级数 Σ (-1)ⁿ/n 是绝对收敛、条件收敛还是发散。",
+    "knowledge_point": "CALC-SERIES",
+    "difficulty": "medium"
+  },
+  {
+    "text": "判断级数 Σ n/(2n+1) 是否收敛。",
+    "knowledge_point": "CALC-SERIES",
+    "difficulty": "easy"
+  },
+  {
+    "text": "设 z=x²y+sin(xy)，求 ∂z/∂x 与 ∂z/∂y。",
+    "knowledge_point": "CALC-MULTIVAR",
+    "difficulty": "easy"
+  },
+  {
+    "text": "求函数 f(x,y)=x²+y²-4x+2y 的驻点。",
+    "knowledge_point": "CALC-MULTIVAR",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求 z=e^(xy) 在点 (1,0) 处的全微分。",
+    "knowledge_point": "CALC-MULTIVAR",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求微分方程 y'=2xy 的通解。",
+    "knowledge_point": "CALC-ODE",
+    "difficulty": "easy"
+  },
+  {
+    "text": "求微分方程 y''-3y'+2y=0 的通解。",
+    "knowledge_point": "CALC-ODE",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求微分方程 y'+y=e^(-x) 的通解。",
+    "knowledge_point": "CALC-ODE",
+    "difficulty": "medium"
+  },
+  {
+    "text": "求函数 f(x)=√(x-1)+ln(3-x) 的定义域。",
+    "knowledge_point": "MATH-FUNC",
+    "difficulty": "easy"
+  },
+  {
+    "text": "求函数 f(x)=1/(x²-4) 的定义域。",
+    "knowledge_point": "MATH-FUNC",
+    "difficulty": "easy"
+  },
+  {
+    "text": "判断函数 f(x)=x³+2x 的奇偶性。",
+    "knowledge_point": "MATH-FUNC",
+    "difficulty": "easy"
+  },
+  {
+    "text": "解不等式 x²-3x+2<0。",
+    "knowledge_point": "MATH-INEQ",
+    "difficulty": "easy"
+  },
+  {
+    "text": "解不等式 |2x-1|≤3。",
+    "knowledge_point": "MATH-INEQ",
+    "difficulty": "easy"
+  },
+  {
+    "text": "解不等式 (x-1)/(x+2)≥0。",
+    "knowledge_point": "MATH-INEQ",
+    "difficulty": "medium"
+  },
+  {
+    "text": "用反证法证明 √2 是无理数。",
+    "knowledge_point": "MATH-PROOF",
+    "difficulty": "medium"
+  },
+  {
+    "text": "用分析法证明：若 a>0，b>0，则 (a+b)/2≥√(ab)。",
+    "knowledge_point": "MATH-PROOF",
+    "difficulty": "medium"
+  },
+  {
+    "text": "用综合法证明：若 a>0，b>0 且 a+b=1，则 ab≤1/4。",
+    "knowledge_point": "MATH-PROOF",
+    "difficulty": "medium"
+  },
+  {
+    "text": "判断反常积分 ∫_1^∞ 1/x² dx 是否收敛，若收敛求其值。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "easy"
+  },
+  {
+    "text": "计算反常积分 ∫_0^1 1/√x dx。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "medium"
+  },
+  {
+    "text": "计算反常积分 ∫_0^∞ e^(-x) dx。",
+    "knowledge_point": "CALC-IMPROPER",
+    "difficulty": "easy"
   }
 ]
