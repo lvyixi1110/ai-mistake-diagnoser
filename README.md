@@ -304,7 +304,7 @@ pytest
 
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
-当前共 **81 个用例（80 passed / 1 skipped）**：`test_contract` 26、`test_ai_pipeline` 20、`test_spa_deploy` 6、`test_sample_checks` 6、`test_eval_script` 7、`test_knowledge_map` 5、`test_knowledge_vocab` 3、`test_diagnose_real` 5、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动 skip。
+当前共 **83 个用例（82 passed / 1 skipped）**：`test_contract` 26、`test_ai_pipeline` 22、`test_spa_deploy` 6、`test_sample_checks` 6、`test_eval_script` 7、`test_knowledge_map` 5、`test_knowledge_vocab` 3、`test_diagnose_real` 5、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
 
 ### 持续集成
 
@@ -339,7 +339,7 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 > **进度快照（按仓库现状，细则见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架、契约 v0.1（§1–§4 全部实化，无「待细化」）、五个页面、CI 三项必过（M0，tag `v0.1.0`）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集，错题 41 / 全对 9，五类错因均 ≥ 6（#46 · #53）；真实模型基线，提示词 v0.2.2（#49 · #53 · #73 · #72）；**单端口同源部署**（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；81 个用例全绿（80 passed / 1 skipped）。
+> **已落地**：骨架、契约 v0.1（§1–§4 全部实化，无「待细化」）、五个页面、CI 三项必过（M0，tag `v0.1.0`）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集，错题 41 / 全对 9，五类错因均 ≥ 6（#46 · #53）；真实模型基线，提示词 v0.2.2（#49 · #53 · #73 · #72）；**单端口同源部署**（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；83 个用例全绿（82 passed / 1 skipped）。
 >
 > **尚未落地**（按缺口归口）：
 >
