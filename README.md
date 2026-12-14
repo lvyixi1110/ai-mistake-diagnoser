@@ -306,6 +306,8 @@ pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 pytest
 ```
 
+前端 UI 回归**按需**跑、不进 CI：`cd frontend && npm run build && npm run test:ui:k2`（K2 页码越界，18 条断言）。需要一个空库 + 假数据模式的后端（默认 `http://127.0.0.1:8010`）、本机 Chrome/Edge 与 Node ≥ 22；前置条件由脚本自检，说明见 [`docs/manual-test-20261214.md`](docs/manual-test-20261214.md) §三.3。
+
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
 当前共 **94 个用例（93 passed / 1 skipped）**：`test_contract` 30、`test_ai_pipeline` 22、`test_spa_deploy` 9、`test_eval_script` 11、`test_sample_checks` 6、`test_knowledge_map` 5、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
@@ -347,7 +349,7 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 >
 > **仍未闭环（均不阻塞 12/15 交付）**：
 >
-> - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单
+> - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单（K2 的 18 条已入库 `frontend/scripts/`、`npm run test:ui:k2`，#95；其余两组仍在仓库外）
 > - **二期清单**：holdout 数据集重提错因分（当前 73.17% 属样本内）、`MATH-ALG` 补题、「配不配」抽样从 5 道扩到 20+、前端数学渲染
 >
 > 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化），本期已无待修缺陷。
