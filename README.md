@@ -141,7 +141,7 @@
 | --- | --- | --- |
 | B/S 架构 Web 应用 | 题目录入页 + 可视化诊断报告页，可本地部署运行 | [`frontend/`](frontend/) + [`backend/`](backend/)；开发模式与**单端口同源部署**均可用（`npm run build` 后由后端挂 `StaticFiles` + SPA fallback，见第 10 节、#57） |
 | AI 诊断服务 | Python 封装的诊断 API（错因、标签、解析、相似题） | [`ai/`](ai/)；真实链路已用 `deepseek-flash` 跑通，见 [`docs/eval-report.md`](docs/eval-report.md) |
-| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有规范与 5 道校准题（#14 · #46 · #53） |
+| 标注测试集 | 50 道题，配套人工标注的错因与知识点 | [`data/eval_dataset.json`](data/eval_dataset.json) 已交付（错题 41 / 全对 9，五类错因均 ≥ 6），[`data/samples/`](data/samples/) 另有标注规范 v0.2 与 6 道校准题（5 类错因各 1 道 + 1 道全对样本；#14 · #46 · #53 · #91） |
 | 评测报告 | 按第 8 节四项指标出具的评测结果 | [`docs/eval-report.md`](docs/eval-report.md) 已出基线（2026-12-14，deepseek-flash，提示词 v0.2.2；四项指标均有 50 题数）（#18 · #49 · #53） |
 | 项目文档 | 立项书、接口文档、标注规范、使用说明 | [接口契约](docs/api-contract.md)（**v0.1 已定稿，2026-12-14**）、[知识点词表](docs/knowledge-points.md)、[标注规范](docs/labeling-guide.md)、[手工回归清单](docs/manual-test.md) 均已交付（#12 已关闭；规范经 #40 评审、#42 修复）；立项书为外部文档，不在仓库内 |
 
@@ -202,7 +202,7 @@ ai-mistake-diagnoser/
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
 │   ├── eval_predictions.json  # 50 题判定缓存（历史：chat 口径，非当前基线）
 │   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
-│   └── samples/           # 标注规范、5 道校准题
+│   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
 ├── tests/                 # 单元测试与用例（67 个）
 └── scripts/               # sync-main.sh：里程碑同步（快进 main + 打 tag）
