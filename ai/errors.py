@@ -73,8 +73,8 @@ class RAGUnavailableError(AIError):
     二期若要做降级，需要新增 `meta.rag_degraded` 并联动前端文案，
     不是改这一处就行。
 
-    `user_message` 必须给固定文案：异常自带的说明里有题库**绝对路径**
-    （`lib/.../ai/rag/questions.json`），而 message 会被前端原样渲染。
+    `user_message` 必须给固定文案：异常自带的说明里带的是**绝对路径**
+    （解析到仓库内的 `ai/rag/questions.json`），而 message 会被前端原样渲染。
     """
 
     code = "RAG_UNAVAILABLE"

@@ -109,7 +109,7 @@ async def ai_exception_handler(request: Request, exc: AIError) -> JSONResponse:
         exc,
     )
     request_id = await _peek_request_id(request)
-    message = getattr(exc, "user_message", None) or str(exc) or "模型调用失败，请稍后重试。"
+    message = exc.user_message or str(exc) or "模型调用失败，请稍后重试。"
     return JSONResponse(
         status_code=status_code,
         content=error_body(
