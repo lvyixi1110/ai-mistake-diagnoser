@@ -41,7 +41,7 @@
 | `MATH-PROOF` | 证明方法 | 反证法、分类讨论 | 高中/基础 | 反证法、分类讨论等通用证明方法；一期无细分 code。 |
 | `MATH-ALG` | 代数变形 | 因式分解、三角恒等式、降幂公式 | 高中/基础 | 因式分解、三角恒等变形等代数技巧；一期无细分 code。 |
 
-> **题库覆盖（一期，2026-12-14）**：`CALC-SERIES`、`CALC-MULTIVAR`、`CALC-ODE`、`MATH-FUNC`、`MATH-INEQ`、`MATH-PROOF` 已各补 3 道，题库共 54 道；`CALC-IMPROPER`、`MATH-ALG` 这 2 个上位 code **仍暂无对应题**，当前没有评测题的 primary 落在它们上。其余 code 展开后均有题，每考点 ≥ 3 道。
+> **题库覆盖（一期，2026-12-14）**：`CALC-SERIES`、`CALC-MULTIVAR`、`CALC-ODE`、`CALC-IMPROPER`、`MATH-FUNC`、`MATH-INEQ`、`MATH-PROOF` 已各补 3 道，题库共 57 道；`MATH-ALG` 这 1 个上位 code **仍暂无对应题**，当前没有评测题的 primary 落在它上。其余 code 展开后均有题，每考点 ≥ 3 道。新题沿用一期纯文本口径，不使用 LaTeX。
 
 ## 维护流程
 
