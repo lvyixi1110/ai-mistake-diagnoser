@@ -153,18 +153,23 @@ def test_get_diagnosis_returns_payload_roundtrip(fresh_db):
 
 
 def test_list_diagnoses_paginates_and_counts_total(fresh_db):
-    for index in range(3):
+    """五条 / 每页 2 条 = **真三页**，验「满页 · 满页 · 只剩一条」三种边界，且新→旧。"""
+    for index in range(5):
         _save(f"dg_p{index}", request_id=f"req-page{index:04d}")
 
-    first, total = db.list_diagnoses(1, 2)
-    second, total_again = db.list_diagnoses(2, 2)
+    pages = []
+    for page in (1, 2, 3):
+        items, total = db.list_diagnoses(page, 2)
+        assert total == 5, f"第 {page} 页的 total 应是全集条数，不随页变"
+        pages.append([item["diagnosis_id"] for item in items])
 
-    assert total == 3 and total_again == 3
-    assert len(first) == 2
-    assert len(second) == 1
-    # 新→旧：第一页应是后写入的两条
-    assert [item["diagnosis_id"] for item in first] == ["dg_p2", "dg_p1"]
-    assert [item["diagnosis_id"] for item in second] == ["dg_p0"]
+    assert [len(page) for page in pages] == [2, 2, 1]
+    # 新→旧：第一页是最后写入的两条
+    assert pages[0] == ["dg_p4", "dg_p3"]
+    assert pages[1] == ["dg_p2", "dg_p1"]
+    assert pages[2] == ["dg_p0"]
+    # 三页拼起来不重不漏（分页最怕的重复/丢条）
+    assert sorted(sum(pages, [])) == [f"dg_p{index}" for index in range(5)]
 
 
 def test_list_diagnoses_page_overflow_returns_empty_not_last_page(fresh_db):
