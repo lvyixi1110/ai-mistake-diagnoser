@@ -6,7 +6,7 @@
     python eval_script.py                  # 只校验数据集；有预测缓存时顺带算一致率
     python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
     python eval_script.py --limit 5        # 先跑前 5 题试水，结果写 eval_predictions.limit5.json
-    python eval_script.py --calibration --run-model   # 5 道校准题，含知识点与 RAG
+    python eval_script.py --calibration --run-model   # 6 道校准题，含知识点与 RAG
     python eval_script.py --predictions data/eval_predictions.json
 
 --run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
@@ -378,7 +378,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--predictions", type=Path, default=DEFAULT_PREDICTIONS)
     parser.add_argument("--run-model", action="store_true", help="调真实模型跑评测并写预测缓存")
     parser.add_argument("--limit", type=int, default=None, help="只跑前 N 题，用于试水")
-    parser.add_argument("--calibration", action="store_true", help="改用 5 道校准题，测知识点与 RAG")
+    parser.add_argument("--calibration", action="store_true", help="改用 6 道校准题，测知识点与 RAG")
     parser.add_argument("--calib-set", type=Path, default=DEFAULT_CALIBRATION)
     parser.add_argument("--calib-predictions", type=Path, default=DEFAULT_CALIB_PREDICTIONS)
     return parser.parse_args()
@@ -390,7 +390,7 @@ def run_calibration_mode(args: argparse.Namespace) -> int:
         return 1
     calibration = load_calibration(args.calib_set)
     print("=" * 46)
-    print("5 道校准题 · 真实诊断（含知识点与相似题）")
+    print("6 道校准题 · 真实诊断（含知识点与相似题）")
     print("=" * 46)
 
     predictions, model = load_predictions(args.calib_predictions)

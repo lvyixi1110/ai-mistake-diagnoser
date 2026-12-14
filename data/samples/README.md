@@ -9,8 +9,8 @@ data/samples/
 ├── README.md                 # 本文件
 ├── schema.json               # 单条记录的 JSON Schema（字段、枚举、必填）
 ├── calibration/
-│   ├── calib-set.jsonl       # 5 道校准题（每类错因 1 道），含参考答案，冻结
-│   └── calib-blind.jsonl     # 同 5 题，去掉 label 与 note，试标时用这份
+│   ├── calib-set.jsonl       # 6 道校准题（五类错因各 1 道 + 1 道全对样本），含参考答案，冻结
+│   └── calib-blind.jsonl     # 同 6 题，去掉 label 与 note，试标时用这份
 ├── trial/                    # 各人试标结果，各自一个文件
 │   └── anno-<github>.jsonl   # 看过答案之后才标的，加 -nonblind 后缀
 └── eval-50.jsonl             # 50 道评测集，12/09 冻结后生成

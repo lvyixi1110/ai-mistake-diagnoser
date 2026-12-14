@@ -3,7 +3,7 @@
 > **适用范围**：M1 数据与标注（12/05–12/09），50 道评测集的错因与知识点人工标注。
 > **权威边界**：错因枚举以 [`docs/api-contract.md`](api-contract.md) §2 为准，知识点以 [`docs/knowledge-points.md`](knowledge-points.md) 为准。本文档只解释「怎么判」，**不新增枚举、不新增 code**；要改枚举或扩词表，先提 Issue。
 > **变更规则**：口径调整先改本文档并留 commit，再动标注数据。12/09 冻结后只修明显错误，且必须在 Issue 记录改了什么、影响哪几条。
-> **变更记录**：**v0.2（2026-12-14，[#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)）** 补三条归属裁决（§4.2、§4.3、§4.4 各一段 + §5 边界裁决表 #12–#14），校准集补 1 道全对样本 `calib-06`。**gold 未变一条**：本条只补「同一句话被两节同时描述时怎么归属」的判据，不推翻任何已标答案，因此一期 50 题与 5 道校准题的标注无需重判。
+> **变更记录**：**v0.2（2026-12-14，[#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)）** 补三条归属裁决（§4.2、§4.3、§4.4 各一段 + §5 边界裁决表 #12–#14），校准集补 1 道全对样本 `calib-06`。**gold 未变一条**：本条只补「同一句话被两节同时描述时怎么归属」的判据，不推翻任何已标答案，因此一期 50 题与既有 5 道校准题的标注无需重判。
 
 ## 0. 一句话版本
 
@@ -264,4 +264,5 @@
 
 6 道校准题（五类错因各 1 道 + 1 道全对样本 `calib-06`），题面、错解、参考答案见 [`data/samples/calibration/calib-set.jsonl`](../data/samples/calibration/calib-set.jsonl)。**试标时只能看题面和错解，不能看参考答案。**
 
-`calib-06` 是全对样本，作用是覆盖 `is_correct=true` 分支：`error_type` / `error_step_no` / `secondary_types` 全为 `null`，但**知识点仍要标 2 个**（§6）。此前 5 道全是错解，这条分支在校准环节从未被交叉验过（[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) 遗留项、[#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91) 收口）。
+`calib-06` 是全对样本，作用是覆盖 `is_correct=true` 分支：`error_type` / `error_step_no` / `secondary_types` 全为 `null`，但**知识点仍要标**（§6：1–2 个；本样本只标 `CALC-LIMIT-EQUIV` 一个，因为卡点只有等价无穷小，上位 code `CALC-LIMIT` 同标属凑数）。此前 5 道全是错解，这条分支在校准环节从未被交叉验过（[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12) 遗留项、[#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91) 收口）。
+
