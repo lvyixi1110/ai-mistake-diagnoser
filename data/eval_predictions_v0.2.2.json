@@ -1,0 +1,939 @@
+{
+  "model": "deepseek-chat",
+  "prompt_version": "v0.2.2",
+  "generated_at": "2026-12-14T03:08:52+00:00",
+  "items": [
+    {
+      "id": 1,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 470,
+        "completion_tokens": 264,
+        "total_tokens": 734,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 214
+      }
+    },
+    {
+      "id": 2,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "CALC-DERIV-CHAIN"
+      ],
+      "usage": {
+        "prompt_tokens": 412,
+        "completion_tokens": 143,
+        "total_tokens": 555,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 284
+      }
+    },
+    {
+      "id": 3,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 385,
+        "completion_tokens": 81,
+        "total_tokens": 466,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 257
+      }
+    },
+    {
+      "id": 4,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ],
+      "usage": {
+        "prompt_tokens": 1930,
+        "completion_tokens": 97,
+        "total_tokens": 2027,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 906
+      }
+    },
+    {
+      "id": 5,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 403,
+        "completion_tokens": 120,
+        "total_tokens": 523,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 275
+      }
+    },
+    {
+      "id": 6,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "MATH-INEQ"
+      ],
+      "usage": {
+        "prompt_tokens": 445,
+        "completion_tokens": 204,
+        "total_tokens": 649,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 189
+      }
+    },
+    {
+      "id": 7,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 467,
+        "completion_tokens": 145,
+        "total_tokens": 612,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 211
+      }
+    },
+    {
+      "id": 9,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 1918,
+        "completion_tokens": 135,
+        "total_tokens": 2053,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 894
+      }
+    },
+    {
+      "id": 11,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 486,
+        "completion_tokens": 135,
+        "total_tokens": 621,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 230
+      }
+    },
+    {
+      "id": 13,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "CALC-DERIV-CHAIN"
+      ],
+      "usage": {
+        "prompt_tokens": 425,
+        "completion_tokens": 156,
+        "total_tokens": 581,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 297
+      }
+    },
+    {
+      "id": 14,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 1908,
+        "completion_tokens": 87,
+        "total_tokens": 1995,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 884
+      }
+    },
+    {
+      "id": 15,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 210,
+        "total_tokens": 642,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 176
+      }
+    },
+    {
+      "id": 16,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 429,
+        "completion_tokens": 194,
+        "total_tokens": 623,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 173
+      }
+    },
+    {
+      "id": 18,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ],
+      "usage": {
+        "prompt_tokens": 438,
+        "completion_tokens": 111,
+        "total_tokens": 549,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 182
+      }
+    },
+    {
+      "id": 19,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "MATH-FUNC"
+      ],
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 263,
+        "total_tokens": 706,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 187
+      }
+    },
+    {
+      "id": 23,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS",
+        "CALC-INDEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 452,
+        "completion_tokens": 158,
+        "total_tokens": 610,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 196
+      }
+    },
+    {
+      "id": 24,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-SERIES"
+      ],
+      "usage": {
+        "prompt_tokens": 436,
+        "completion_tokens": 123,
+        "total_tokens": 559,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 180
+      }
+    },
+    {
+      "id": 25,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ],
+      "usage": {
+        "prompt_tokens": 425,
+        "completion_tokens": 108,
+        "total_tokens": 533,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 169
+      }
+    },
+    {
+      "id": 26,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 440,
+        "completion_tokens": 139,
+        "total_tokens": 579,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 312
+      }
+    },
+    {
+      "id": 27,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-IMPROPER",
+        "CALC-DEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 1905,
+        "completion_tokens": 131,
+        "total_tokens": 2036,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 881
+      }
+    },
+    {
+      "id": 28,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 422,
+        "completion_tokens": 188,
+        "total_tokens": 610,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 294
+      }
+    },
+    {
+      "id": 30,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-ODE",
+        "CALC-INDEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 410,
+        "completion_tokens": 170,
+        "total_tokens": 580,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 282
+      }
+    },
+    {
+      "id": 32,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS",
+        "CALC-INDEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 1893,
+        "completion_tokens": 120,
+        "total_tokens": 2013,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 869
+      }
+    },
+    {
+      "id": 33,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV"
+      ],
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 242,
+        "total_tokens": 674,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 304
+      }
+    },
+    {
+      "id": 34,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "MATH-FUNC"
+      ],
+      "usage": {
+        "prompt_tokens": 446,
+        "completion_tokens": 204,
+        "total_tokens": 650,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 318
+      }
+    },
+    {
+      "id": 35,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL",
+        "CALC-INTEGRAL-SUBST"
+      ],
+      "usage": {
+        "prompt_tokens": 415,
+        "completion_tokens": 145,
+        "total_tokens": 560,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 159
+      }
+    },
+    {
+      "id": 37,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "CALC-LIMIT-EQUIV"
+      ],
+      "usage": {
+        "prompt_tokens": 444,
+        "completion_tokens": 237,
+        "total_tokens": 681,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 188
+      }
+    },
+    {
+      "id": 38,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 1907,
+        "completion_tokens": 90,
+        "total_tokens": 1997,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 883
+      }
+    },
+    {
+      "id": 39,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ],
+      "usage": {
+        "prompt_tokens": 1888,
+        "completion_tokens": 117,
+        "total_tokens": 2005,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 864
+      }
+    },
+    {
+      "id": 40,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-SERIES"
+      ],
+      "usage": {
+        "prompt_tokens": 1932,
+        "completion_tokens": 100,
+        "total_tokens": 2032,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 908
+      }
+    },
+    {
+      "id": 43,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 150,
+        "total_tokens": 582,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 304
+      }
+    },
+    {
+      "id": 44,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 424,
+        "completion_tokens": 216,
+        "total_tokens": 640,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 296
+      }
+    },
+    {
+      "id": 45,
+      "is_correct": true,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 1902,
+        "completion_tokens": 123,
+        "total_tokens": 2025,
+        "prompt_tokens_details": {
+          "cached_tokens": 1024
+        },
+        "prompt_cache_hit_tokens": 1024,
+        "prompt_cache_miss_tokens": 878
+      }
+    },
+    {
+      "id": 48,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-SERIES"
+      ],
+      "usage": {
+        "prompt_tokens": 422,
+        "completion_tokens": 131,
+        "total_tokens": 553,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 294
+      }
+    },
+    {
+      "id": 49,
+      "is_correct": false,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-ODE"
+      ],
+      "usage": {
+        "prompt_tokens": 433,
+        "completion_tokens": 143,
+        "total_tokens": 576,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 305
+      }
+    },
+    {
+      "id": 50,
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "usage": {
+        "prompt_tokens": 432,
+        "completion_tokens": 211,
+        "total_tokens": 643,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 176
+      }
+    },
+    {
+      "id": 51,
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "MATH-INEQ",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 420,
+        "completion_tokens": 185,
+        "total_tokens": 605,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 292
+      }
+    },
+    {
+      "id": 52,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 207,
+        "total_tokens": 650,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 315
+      }
+    },
+    {
+      "id": 53,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 460,
+        "completion_tokens": 197,
+        "total_tokens": 657,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 204
+      }
+    },
+    {
+      "id": 54,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-IMPROPER",
+        "CALC-DEF-INTEGRAL"
+      ],
+      "usage": {
+        "prompt_tokens": 438,
+        "completion_tokens": 179,
+        "total_tokens": 617,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 310
+      }
+    },
+    {
+      "id": 55,
+      "is_correct": false,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "usage": {
+        "prompt_tokens": 461,
+        "completion_tokens": 218,
+        "total_tokens": 679,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 205
+      }
+    },
+    {
+      "id": 56,
+      "is_correct": false,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "MATH-INEQ",
+        "MATH-FUNC"
+      ],
+      "usage": {
+        "prompt_tokens": 435,
+        "completion_tokens": 174,
+        "total_tokens": 609,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 179
+      }
+    },
+    {
+      "id": 57,
+      "is_correct": false,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "MATH-FUNC"
+      ],
+      "usage": {
+        "prompt_tokens": 418,
+        "completion_tokens": 134,
+        "total_tokens": 552,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 290
+      }
+    },
+    {
+      "id": 58,
+      "is_correct": false,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ],
+      "usage": {
+        "prompt_tokens": 416,
+        "completion_tokens": 141,
+        "total_tokens": 557,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 288
+      }
+    },
+    {
+      "id": 59,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "usage": {
+        "prompt_tokens": 434,
+        "completion_tokens": 222,
+        "total_tokens": 656,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 306
+      }
+    },
+    {
+      "id": 60,
+      "is_correct": false,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ],
+      "usage": {
+        "prompt_tokens": 459,
+        "completion_tokens": 147,
+        "total_tokens": 606,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 203
+      }
+    },
+    {
+      "id": 61,
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ],
+      "usage": {
+        "prompt_tokens": 465,
+        "completion_tokens": 221,
+        "total_tokens": 686,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 209
+      }
+    },
+    {
+      "id": 62,
+      "is_correct": false,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "MATH-PROOF"
+      ],
+      "usage": {
+        "prompt_tokens": 408,
+        "completion_tokens": 131,
+        "total_tokens": 539,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 280
+      }
+    },
+    {
+      "id": 63,
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "MATH-PROOF",
+        "DISCRETE-INDUCTION"
+      ],
+      "usage": {
+        "prompt_tokens": 443,
+        "completion_tokens": 181,
+        "total_tokens": 624,
+        "prompt_tokens_details": {
+          "cached_tokens": 256
+        },
+        "prompt_cache_hit_tokens": 256,
+        "prompt_cache_miss_tokens": 187
+      }
+    },
+    {
+      "id": 64,
+      "is_correct": false,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "MATH-PROOF",
+        "MATH-ALG"
+      ],
+      "usage": {
+        "prompt_tokens": 425,
+        "completion_tokens": 168,
+        "total_tokens": 593,
+        "prompt_tokens_details": {
+          "cached_tokens": 128
+        },
+        "prompt_cache_hit_tokens": 128,
+        "prompt_cache_miss_tokens": 297
+      }
+    }
+  ]
+}
