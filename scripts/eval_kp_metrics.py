@@ -19,9 +19,9 @@
 
 用法
 ----
-    python scripts/eval_kp_metrics.py
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json
-    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.json --json
+    python scripts/eval_kp_metrics.py                              # 默认 = 交付口径缓存
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json   # 消融：开思考链
+    python scripts/eval_kp_metrics.py --predictions data/eval_predictions.json --json      # 历史：chat v0.2.1
 """
 
 from __future__ import annotations
@@ -48,7 +48,10 @@ ERROR_TYPES = {
     "misreading": "审题错误",
 }
 DEFAULT_DATASET = _ROOT / "data" / "eval_dataset.json"
-DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.flash_v022.json"
+# 默认读「交付口径」的那份缓存：flash + 提示词 v0.2.2 + 关闭思考链。
+# 之前默认指向 flash_v022.json（思考链**开启**，78.05%），与生产链路口径不一致，
+# 照文档直接跑会拿到一个不可比的数字（#96）。
+DEFAULT_PREDICTIONS = _ROOT / "data" / "eval_predictions.flash_v022_nothink.json"
 
 
 def load_items(path: Path) -> list[dict[str, Any]]:
