@@ -274,27 +274,37 @@ def test_empty_question_is_invalid_request_not_422(client):
 
 
 def test_rag_unavailable_maps_to_503(client, monkeypatch):
-    """题库不可用 → 503 `RAG_UNAVAILABLE`，且是**整单失败**，不是空相似题的 200。
+    """题库不可用 → 503 `RAG_UNAVAILABLE`，整单失败，且**不把内部路径吐给用户**。
 
     `ai/rag/retriever.py::QuestionBank.load` 在题库文件缺失 / 非法 JSON /
-    结构不符时抛 `RAGUnavailableError`，需要有人锁住它到 HTTP 的映射：
-    `core/errors.py::ai_exception_handler` 的 `status_by_code` 一旦漏掉这条，
-    会静默降级成 500，前端就分不清「检索挂了」和「服务崩了」。
+    结构不符时抛 `RAGUnavailableError`，这里锁四件事：
+
+    1. `status_by_code` 漏掉这条会静默降级成 500，前端分不清「检索挂了」和「服务崩了」；
+    2. 异常自带说明里有题库**绝对路径**，message 必须换成固定用户文案
+       （`AIError.user_message`），否则前端 `{{ error.message }}` 会把它渲染出来；
+    3. 题库缺失是部署问题，`retryable=false`，不给重试按钮；
+    4. 错误响应要带回**请求体里的那个** `request_id`——`_peek_request_id` 的兜底值
+       是字符串 `"unknown"`，只断言 `body["request_id"]` 非空会把它放过去。
     """
     from ai.errors import RAGUnavailableError
 
     def boom(_req):
-        raise RAGUnavailableError("题库文件不存在：ai/rag/questions.json")
+        raise RAGUnavailableError(r"题库文件不存在：C:\work\ai\rag\questions.json")
 
     monkeypatch.setattr(diagnosis_service, "diagnose", boom)
-    res = client.post("/api/diagnose", json=payload())
+    body_in = payload()
+    res = client.post("/api/diagnose", json=body_in)
 
     assert res.status_code == 503
     body = res.json()
     assert body["error"]["code"] == "RAG_UNAVAILABLE"
-    assert body["error"]["retryable"] is True
-    # 错误响应也要带追踪 ID（契约 §3「错误响应」统一结构）
-    assert body["request_id"]
+    assert body["error"]["retryable"] is False
+    assert body["request_id"] == body_in["request_id"]
+
+    message = body["error"]["message"]
+    assert message == RAGUnavailableError.user_message
+    for leak in ("questions.json", "C:\\", "C:/", "ai\\rag", "ai/rag"):
+        assert leak not in message, f"503 的 message 不应包含内部路径片段：{leak}"
 
 
 def test_same_request_id_is_idempotent(client):

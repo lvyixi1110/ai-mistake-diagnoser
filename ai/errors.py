@@ -12,6 +12,10 @@ class AIError(RuntimeError):
     retryable = True
     # 是否值得在客户端内部立刻重试一次（网络抖动、5xx）
     transient = False
+    # 面向用户的固定文案。None 表示沿用异常自身的说明（即 str(exc)）。
+    # 凡是 str(exc) 里可能带绝对路径、上游原始报文、密钥片段这类内部细节，
+    # 都必须在这里给一句干净的话——message 会被前端原样渲染到页面上。
+    user_message: str | None = None
 
 
 class LLMTimeoutError(AIError):
@@ -61,7 +65,19 @@ class LLMConfigError(AIError):
 
 
 class RAGUnavailableError(AIError):
-    """题库不可用 → 503 RAG_UNAVAILABLE，可降级为「无相似题」。"""
+    """题库不可用 → 503 RAG_UNAVAILABLE，**本次诊断整单失败**，不降级。
+
+    口径见契约 §3：题库文件缺失 / 非法 JSON / 结构不是题目数组，都属于
+    部署或版本问题，不是「这次没召回」；返回半成品（200 + 空相似题）会让
+    「检索挂了」看起来像「题目就是没匹配上」，反而更难排查。
+    二期若要做降级，需要新增 `meta.rag_degraded` 并联动前端文案，
+    不是改这一处就行。
+
+    `user_message` 必须给固定文案：异常自带的说明里有题库**绝对路径**
+    （`lib/.../ai/rag/questions.json`），而 message 会被前端原样渲染。
+    """
 
     code = "RAG_UNAVAILABLE"
-    retryable = True
+    # 题库文件缺失是部署/配置问题，用户点重试还是 503，标成可重试只会白耗一次点击。
+    retryable = False
+    user_message = "题库暂时不可用，本次诊断无法完成。请联系管理员检查题库文件。"

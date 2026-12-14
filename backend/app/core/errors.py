@@ -98,16 +98,24 @@ async def ai_exception_handler(request: Request, exc: AIError) -> JSONResponse:
         "RAG_UNAVAILABLE": 503,
     }
     status_code = status_by_code.get(exc.code, 500)
+    # 详细原因只进日志：它可能带题库绝对路径、上游原始报文这类内部细节，
+    # 而 message 会被前端原样渲染（InputView 的 {{ error.message }}）。
     logger.warning(
-        "AI 链路异常 %s（%s）: %s %s", exc.code, status_code, request.method, request.url.path
+        "AI 链路异常 %s（%s）: %s %s | 详情: %s",
+        exc.code,
+        status_code,
+        request.method,
+        request.url.path,
+        exc,
     )
     request_id = await _peek_request_id(request)
+    message = getattr(exc, "user_message", None) or str(exc) or "模型调用失败，请稍后重试。"
     return JSONResponse(
         status_code=status_code,
         content=error_body(
             request_id,
             exc.code,
-            str(exc) or "模型调用失败，请稍后重试。",
+            message,
             exc.retryable,
         ),
     )

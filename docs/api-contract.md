@@ -169,6 +169,8 @@
 }
 ```
 
+> `error.message` 是**给用户看**的文案，前端会原样渲染（`InputView.vue` 的 `{{ error.message }}`）。**不得包含绝对路径、堆栈、上游原始报文、密钥片段**；排查用的详细原因写进服务日志（`ai_exception_handler` 的 `logger.warning` 已带异常原文）。
+
 | HTTP | `error.code` | 含义 | `retryable` |
 | --- | --- | --- | --- |
 | 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `question.text` 或 `student_answer.text` 为空） | false |
@@ -180,7 +182,7 @@
 | 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
 | 501 | `PIPELINE_NOT_READY` | 已配置模型密钥，但真实诊断链路尚未接入（骨架阶段专有：宁可失败，不把演示数据当结果返回） | false |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
-| 503 | `RAG_UNAVAILABLE` | 题库不可用（题库文件缺失 / 非法 JSON / 结构不是题目数组）→ **本次诊断整单失败**，不返回半成品结果 | true |
+| 503 | `RAG_UNAVAILABLE` | 题库不可用（题库文件缺失 / 非法 JSON / 结构不是题目数组）→ **本次诊断整单失败**，不返回半成品结果；`error.message` 为固定用户文案，不含题库路径 | false |
 
 > **题面「无实质内容」不设独立错误码**：空题面按字段校验返回 `400 INVALID_REQUEST`；「纯图片描述」「我不会」这类有字面内容、无解题信息的输入交给模型判定，结论落在 `verdict`（通常 `misreading` 或 `is_correct=false`），**不设 422**——判「有没有实质内容」靠关键词会误伤「求导」「证一下」这类合法短题面。
 >
@@ -198,7 +200,7 @@
 | `similar_questions` 为空数组 | 保留「相似练习」区块，说明「本题暂未匹配到相关练习题」，不显示空列表 |
 | `steps[]` 只有首个出错步骤 | 分步对照区只渲染已有步骤，不补占位 |
 | `knowledge_points` 为空 | 显示「暂无知识点标签」，不打红叉、不阻塞报告 |
-| `503 RAG_UNAVAILABLE` | **请求失败，报告无法生成**（题库不可用时整单不出结果）：提示「暂时无法完成诊断」并给重试入口，**不清空表单**（与 504 同一套处理） |
+| `503 RAG_UNAVAILABLE` | **请求失败，报告无法生成**：展示 `error.message`（后端固定文案，**不含题库路径等内部信息**），保留表单内容；`retryable=false`，不给重试按钮——题库缺失属部署问题，重试仍是 503 |
 | `504 LLM_TIMEOUT` | 保留用户输入，显示重试按钮，**不清空表单** |
 | 任一字段缺失（后端异常） | 报告页按「部分结果」渲染，缺失模块折叠，不得整页白屏 |
 
@@ -365,5 +367,6 @@
 | # | 待定内容 | 影响 |
 | --- | --- | --- |
 | 1 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+| 2 | RAG 不可用时是否改为**降级返回**：200 + 空 `similar_questions` + 新增 `meta.rag_degraded=true`，前端据此提示「本轮未能推荐相似题」而不是报错。**本期为整单 503**（见 §3）：降级要新增 `meta` 字段并联动前端文案，属二期 | 前端文案、§3 错误表与降级表 |
 
 **已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek `deepseek-chat`，OpenAI 兼容端点；预算与选型结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
