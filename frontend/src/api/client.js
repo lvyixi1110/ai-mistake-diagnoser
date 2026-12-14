@@ -38,6 +38,18 @@ async function request(path, { method = 'GET', body, timeout = DEFAULT_TIMEOUT }
 
     const data = await res.json().catch(() => null)
     if (!res.ok) {
+      // 网关/代理层的 5xx 没有契约错误体（只有 text/plain 或 HTML），说明请求根本没到
+      // 诊断服务：按「连不上」提示，而不是把 HTTP_502 甩给用户（#81，dev 代理与反代都命中）。
+      // 只兜这三种网关码，且必须「解析不出 JSON」——后端真实的 500 / 503 一定带
+      // {"error":{...}}（契约 §2），那时应当显示它自己的 code，不能被这条吃掉。
+      if (!data && (res.status === 502 || res.status === 503 || res.status === 504)) {
+        throw new ApiError(
+          'NETWORK_ERROR',
+          '无法连接诊断服务，请确认后端已启动。',
+          true,
+          res.status,
+        )
+      }
       const err = data && data.error ? data.error : {}
       throw new ApiError(
         err.code || `HTTP_${res.status}`,

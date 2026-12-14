@@ -122,7 +122,7 @@
 | --- | --- | --- | --- |
 | K2 | `?page=3` 且库为空时 URL 不回退（显示空态但页码仍在） | L3 前端 | **待修**（契约 §4.2 已明确「服务端不回退、前端负责回退到最后一页」，按缺陷处理） |
 | K3 | 前端无自动化测试，回归全靠本清单 | — | 二期 |
-| K4 | 环境 D（只起 vite `:5173`）下提交，banner 是「请求失败，请稍后重试。」+ `HTTP_500`，不是 `NETWORK_ERROR`。原因：vite 代理连不上 8000 时自己回 `500 text/plain`，`client.js` 解析不出 JSON 错误体，落到 `HTTP_${status}` 分支。同源生产路径（`fetch()` 真 reject）已验为 `NETWORK_ERROR`，缺陷只在 dev 代理 | 前端 + 构建配置（dev-only） | **待修**（#81；修法：vite proxy `on('error')` 回 502 契约错误体，或 `client.js` 把非 JSON 的 5xx 映射为 `NETWORK_ERROR`） |
+| K4 | 环境 D（只起 vite `:5173`）下提交，banner 曾显示「请求失败，请稍后重试。」+ `HTTP_500` 而非 `NETWORK_ERROR`。原因：vite 代理连不上 8000 时自己回 `500 text/plain`，`client.js` 解析不出 JSON 错误体，落到 `HTTP_${status}` 分支。同源生产路径（`fetch()` 真 reject）一直是 `NETWORK_ERROR`，缺陷只在 dev 代理 | 前端 + 构建配置（dev-only） | **已修（#81）**：vite 代理 `on('error')` 改回 `502` + 契约错误体；`client.js` 再把「非 JSON 的 502/503/504」兜成 `NETWORK_ERROR`（后端真实错误带契约体，不受影响）。复验见 `docs/manual-test-20261214.md` §三.2 |
 
 > 注：原 K1（`npm run build` 后刷新 `/history/:id` 或 `/report` 返回 404）已由 N1（后端 SPA fallback）修复，见 `backend/app/main.py` 静态托管，此处移除。
 
