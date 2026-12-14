@@ -54,6 +54,10 @@ def run(
     bank: QuestionBank | None = None,
 ) -> Diagnosis:
     vocab = vocab if vocab is not None else load_vocab()
+    target_bank = None
+    if need_similar:
+        # 题库是本地文件，坏了就是确定性失败；先加载再调模型，避免白花两次调用。
+        target_bank = bank if bank is not None else load_bank()
 
     verdict_raw = client.complete_json(
         system=prompts.system("verdict"),
@@ -89,7 +93,6 @@ def run(
 
     similar: list[dict[str, Any]] = []
     if need_similar:
-        target_bank = bank if bank is not None else load_bank()
         similar = target_bank.search(
             knowledge_points=expand_codes(
                 [point["code"] for point in points], vocab
