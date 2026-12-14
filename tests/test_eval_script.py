@@ -48,8 +48,18 @@ def test_report_counts_call_failure_separately(capsys):
 
 
 def test_limit_uses_separate_cache_file():
+    """--limit 必须写到「另一份」文件，绝不写默认基线缓存。
+
+    这里**故意不硬编码文件名**：基线缓存换过名字（#96），若把名字钉死，
+    每次换基线都要顺手改测试，而漏改的表现就是这条红——它测的本来是
+    「写到别处」这件事，不是「写到哪个名字」。
+    """
     path = eval_script.DEFAULT_PREDICTIONS
-    assert eval_script.limit_output_path(path, 5) == path.with_name("eval_predictions.limit5.json")
+    limited = eval_script.limit_output_path(path, 5)
+
+    assert limited != path, "--limit 不能写默认基线缓存，否则 5 条会盖掉 50 条"
+    assert limited.parent == path.parent, "试水缓存应与基线缓存同目录"
+    assert limited.name.startswith(path.stem) and limited.name.endswith(".limit5.json")
     assert eval_script.limit_output_path(path, None) == path
 
 

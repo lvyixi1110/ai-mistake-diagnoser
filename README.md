@@ -164,6 +164,8 @@
 > **真实基线（2026-12-14，`deepseek-flash`，提示词 v0.2.2，`temperature=0.0`，`LLM_THINKING_DISABLED=true`，与生产同口径）**：错因 30/41 = 73.17%；误报 2/9 = 22.22%；漏报 1/41；对错 47/50 = 94.00%；primary 39/50 = 78.00%（含上位 46/50 = 92.00%）、Top-3 49/50 = 98.00%、`UNMAPPED` 0/50；相似题平均 3.00 道、满 3 道 50/50 = 100%、零覆盖 0/50（题库补至 57 道，新增 21 道覆盖 7 个上位 code）。**50 题一次跑通、0 失败，总耗时 81 秒**。四项立项指标 + 一项补充指标（对错判断准确率）**五项均已达标**。**v0.2.2 是对着同一 50 题的失分点改的，73.17% 属样本内结果，不能当作未见题目的泛化估计**（报告 §9.4）。详见 [`docs/eval-report.md`](docs/eval-report.md)。
 >
 > **口径提醒**：四项指标都有 50 题数，三项要看口径。① 知识点同时给精确/含上位：gold 粗、模型细（如 gold `CALC-LIMIT`、模型 `CALC-LIMIT-EQUIV`）算含上位命中，精确率因此只有 78%。② 相似题 3.00 道是**检索层覆盖**，题库已补至 57 道，50 题零覆盖 0；`MATH-ALG` 仍无题库题，但没有评测题的 primary 落在其上；「配不配」已抽 5 道校准题：8 对练 / 7 部分 / 0 不配（报告 §4.3），仍属小样本。③ **运行口径必须说清**：本基线关闭思考链（与生产一致），开启思考链时是错因 78.05%、对错 98%、可用率 94%（3 题截断），两套数字不能混引（报告 §1.2）。④ 错因 73.17% 是同集调参的样本内结果，引用时必须带这句。
+>
+> **复现只需一条命令**：`python eval_script.py`（无参数即读交付口径缓存 `data/eval_predictions.flash_v022_nothink.json`，输出 30/41 = 73.17%、47/50 = 94.00%）。想比消融或历史口径时再显式 `--predictions data/eval_predictions.<哪个>.json`，各文件含义见 §9 目录树。
 
 ## 9. 目录结构
 
@@ -200,7 +202,11 @@ ai-mistake-diagnoser/
 │   └── package.json
 ├── data/                  # 评测数据（#14）
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
-│   ├── eval_predictions.json  # 50 题判定缓存（历史：chat 口径，非当前基线）
+│   ├── eval_predictions.flash_v022_nothink.json  # **默认 / 交付口径**：flash + v0.2.2 + 关思考链
+│   ├── eval_predictions.flash_v022.json          # 消融：flash + v0.2.2 + 开思考链（78.05%）
+│   ├── eval_predictions.flash.json               # 历史：flash + v0.2.1（56.10%）
+│   ├── eval_predictions_v0.2.2.json              # 消融：chat + v0.2.2
+│   ├── eval_predictions.json                     # 历史：chat + v0.2.1（58.54%，12-11）
 │   ├── calib_predictions.json # 校准题诊断结果快照（**仅 5 道**，2026-12-10 旧快照；calib-06 只作标注样本，未跑模型）
 │   └── samples/           # 标注规范（v0.2）、6 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）

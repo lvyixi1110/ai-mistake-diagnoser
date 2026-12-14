@@ -7,7 +7,7 @@
     python eval_script.py --run-model      # 调真实模型跑 50 题，写缓存后再算一致率
     python eval_script.py --limit 5        # 先跑前 5 题试水，结果写 eval_predictions.limit5.json
     python eval_script.py --calibration --run-model   # 6 道校准题，含知识点与 RAG
-    python eval_script.py --predictions data/eval_predictions.json
+    python eval_script.py --predictions data/eval_predictions.flash.json
 
 --run-model 需要 .env（或环境变量）里配好 LLM_API_KEY、LLM_BASE_URL、LLM_MODEL，
 每次调用都会产生费用：错题会走 verdict + steps 两次模型调用。
@@ -29,7 +29,11 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_DATASET = ROOT / "data" / "eval_dataset.json"
-DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.json"
+# 默认缓存 = 「交付口径」那一份：deepseek-flash + 提示词 v0.2.2 + 关闭思考链。
+# 这里曾经指向 data/eval_predictions.json（12-11 的 chat + v0.2.1），于是照 README
+# 敲 `python eval_script.py` 会打出 58.54%，与文档声明的 73.17% 打架（#96）。
+# 换基线时**必须同步改这一行**，否则「文档说 A、命令出 B」会再发生一次。
+DEFAULT_PREDICTIONS = ROOT / "data" / "eval_predictions.flash_v022_nothink.json"
 DEFAULT_CALIBRATION = ROOT / "data" / "samples" / "calibration" / "calib-set.jsonl"
 DEFAULT_CALIB_PREDICTIONS = ROOT / "data" / "calib_predictions.json"
 
