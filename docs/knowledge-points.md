@@ -28,6 +28,7 @@
 | `PROB-BAYES` | 全概率与贝叶斯公式 | 全概率、贝叶斯、逆概 | 概率 | 由 $P(\text{结果}\mid\text{原因})$ 反推 $P(\text{原因}\mid\text{结果})$。 |
 | `DISCRETE-INDUCTION` | 数学归纳法 | 归纳、第二数学归纳法 | 离散 | 以归纳假设证明与自然数有关的命题。 |
 | `DISCRETE-GRAPH-EULER` | 欧拉图与一笔画 | 欧拉回路、一笔画、图的连通性 | 离散 | 判定欧拉回路/一笔画及图的连通性条件。 |
+| `CALC-LIMIT` | 极限计算 | 极限运算、洛必达法则、重要极限 | 高数 | 求极限的通用考点；`children` 含 `CALC-LIMIT-EQUIV`。 |
 | `CALC-DERIV` | 导数计算 | 导数定义、导数几何意义、切线方程、可导性、左右导数、高阶导数、乘积求导法则、对数求导法、幂指函数、指数函数导数 | 高数 | 泛指求导与导数应用前的计算环节；`children` 含 `CALC-DERIV-CHAIN`。 |
 | `CALC-DEF-INTEGRAL` | 定积分 | 牛顿-莱布尼茨公式、基本积分公式、奇偶函数积分 | 高数 | 定积分的计算与性质；`children` 含换元、分部两个细分 code。 |
 | `CALC-INDEF-INTEGRAL` | 不定积分 | — | 高数 | 不定积分计算；`children` 含换元、分部两个细分 code。 |
@@ -40,7 +41,7 @@
 | `MATH-PROOF` | 证明方法 | 反证法、分类讨论 | 高中/基础 | 反证法、分类讨论等通用证明方法；一期无细分 code。 |
 | `MATH-ALG` | 代数变形 | 因式分解、三角恒等式、降幂公式 | 高中/基础 | 因式分解、三角恒等变形等代数技巧；一期无细分 code。 |
 
-> **题库覆盖（一期）**：`CALC-SERIES`、`CALC-MULTIVAR`、`CALC-IMPROPER`、`CALC-ODE`、`MATH-FUNC`、`MATH-INEQ`、`MATH-PROOF`、`MATH-ALG` 这 8 个上位 code **题库暂无对应题**（前 7 个合计承载 16 道评测题的 primary），相似题会返回 0，本期只用于标注语义；其余 15 个 code（12 个细分 + `CALC-DERIV` / `CALC-DEF-INTEGRAL` / `CALC-INDEF-INTEGRAL`）均有题，每考点 ≥ 3 道。
+> **题库覆盖（一期）**：`CALC-SERIES`、`CALC-MULTIVAR`、`CALC-IMPROPER`、`CALC-ODE`、`MATH-FUNC`、`MATH-INEQ`、`MATH-PROOF`、`MATH-ALG` 这 8 个上位 code **题库暂无对应题**（前 7 个合计承载 16 道评测题的 primary），相似题会返回 0，本期只用于标注语义；其余 16 个 code（12 个细分 + `CALC-LIMIT` / `CALC-DERIV` / `CALC-DEF-INTEGRAL` / `CALC-INDEF-INTEGRAL`）展开后均有题，每考点 ≥ 3 道。
 
 ## 维护流程
 

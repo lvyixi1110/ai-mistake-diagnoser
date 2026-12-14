@@ -48,6 +48,7 @@ def test_children_point_to_existing_leaf_codes(vocab):
 
 
 def test_expand_codes_includes_children(vocab):
+    assert expand_codes(["CALC-LIMIT"], vocab) == ["CALC-LIMIT", "CALC-LIMIT-EQUIV"]
     assert expand_codes(["CALC-DERIV"], vocab) == ["CALC-DERIV", "CALC-DERIV-CHAIN"]
     assert expand_codes(["CALC-DEF-INTEGRAL"], vocab) == [
         "CALC-DEF-INTEGRAL",
