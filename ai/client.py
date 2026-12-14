@@ -40,7 +40,7 @@ class LLMClient:
         api_key: str,
         model: str,
         timeout: float = 30.0,
-        temperature: float = 0.2,
+        temperature: float = 0.0,
         json_mode: bool = True,
         thinking_disabled: bool = False,
         http: httpx.Client | None = None,
