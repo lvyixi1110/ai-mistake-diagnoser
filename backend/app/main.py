@@ -11,6 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app import __version__
 from app.api import diagnose, health, history
 from app.core.config import get_settings
 from app.core.errors import (
@@ -57,7 +58,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title="AI 错题·解题诊断器 API",
-    version="0.1.0",
+    # 版本号只在 app/__init__.py 定义一次：/openapi.json 与 /api/health 共用（#97）
+    version=__version__,
     description="接口口径见仓库 docs/api-contract.md",
     lifespan=lifespan,
 )

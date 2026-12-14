@@ -62,6 +62,22 @@ def test_health(client):
     assert isinstance(body["fake_mode"], bool)
 
 
+def test_version_has_single_source(client):
+    """`/api/health`、`/openapi.json`、包常量三处版本号必须同值。
+
+    此前 main.py 硬编码 `version="0.1.0"`，发到 v0.2.1 时 /docs 还写 0.1.0（#97）。
+    这条把「只在一个地方定义」钉住：谁再往别处写死一个版本号，这里就红。
+    """
+    from app import __version__
+
+    health_body = client.get("/api/health").json()
+    openapi = client.get("/openapi.json").json()
+
+    assert isinstance(health_body["version"], str) and health_body["version"]
+    assert health_body["version"] == __version__
+    assert openapi["info"]["version"] == __version__
+
+
 def test_health_fake_mode_matches_diagnose(client):
     """health 与 diagnose 对「此刻是不是演示数据」必须给同一个答案。
 
