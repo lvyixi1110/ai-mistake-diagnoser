@@ -1,5 +1,5 @@
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { ApiError, diagnose } from '../api/client'
 import { diagnosisStore } from '../store/diagnosis'
@@ -32,6 +32,44 @@ const canSubmit = computed(
 )
 
 let timer = null
+
+/**
+ * 输入一变化就落 sessionStorage，防抖 300ms。
+ *
+ * 之前只有 submit() 里写，导致「填到一半刷新」整页内容丢失——解法通常要写几分钟，
+ * 这是录入页最贵的一次误操作（#78）。
+ *
+ * 两个约束：
+ * 1. 超长内容不写：超限本来就提交不了，也没必要把 2000+ 字塞进 sessionStorage；
+ * 2. 清空要写：用户删光两栏后刷新应保持为空，不能把上一次的旧内容回填回来。
+ */
+const INPUT_DEBOUNCE_MS = 300
+let inputTimer = null
+
+function flushInput() {
+  if (inputTimer) {
+    clearTimeout(inputTimer)
+    inputTimer = null
+  }
+  if (questionOver.value || answerOver.value) return
+  diagnosisStore.setInput({ question: form.question, answer: form.answer })
+}
+
+watch([() => form.question, () => form.answer], () => {
+  if (inputTimer) clearTimeout(inputTimer)
+  inputTimer = setTimeout(flushInput, INPUT_DEBOUNCE_MS)
+})
+
+// 刷新/关页时防抖可能还没到点，最后一笔输入会丢；pagehide 兜一次同步写入
+function onPageHide() {
+  flushInput()
+}
+
+window.addEventListener('pagehide', onPageHide)
+onBeforeUnmount(() => {
+  window.removeEventListener('pagehide', onPageHide)
+  flushInput()
+})
 
 function startTimer() {
   elapsed.value = 0
