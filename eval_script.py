@@ -215,16 +215,24 @@ def report_calibration(
 ) -> None:
     """打印逐题对错与四项指标。
 
-    「缓存里没有这条」（未运行）与「跑了但报错」（调用失败）必须分开：
-    前者是没跑过、不属于失败，也不该进入任何分母——否则一加新题，旧指标就被
-    稀释成「X/6」，读者会以为模型退步了。只有后者才算失败并留在明细里。
+    三种题必须分开算，否则四个数字会互相打架：
+
+    1. **未运行**（缓存里没有这条）——没跑过，不算失败，也不进任何分母。否则一加新题，
+       旧指标就被稀释成「X/6 = 66%」，读者会以为模型退步了。
+    2. **调用失败**（有记录但报 `error`）——算失败，不进分母，留在明细里。
+    3. **全对样本**（gold `is_correct = true`）——它没有错因可比，进错因/知识点/相似题的
+       分母会让「错因一致率」被一个没错因的样本蹭额度。单列「判对/判错」，不进分母；
+       这与报告 §1「错因率只统计人工判错的题」、`data/samples/README.md` 的「分母仍是 5 道错解」
+       是同一口径。
     """
     by_id = {p.get("id"): p for p in predictions}
     error_hits = primary_hits = top3_hits = 0
     similar_counts: list[int] = []
     failed = 0
     not_run = 0
-    ran = 0
+    ran = 0  # 只数「gold 判错」的已跑样本——它就是下面各项指标的公共分母
+    correct_ran = 0
+    correct_hits = 0
 
     print(f"{'题号':<10}{'错因一致':<8}{'primary':<8}{'Top-3':<7}{'相似题':<5}")
     for item in calibration:
@@ -237,12 +245,22 @@ def report_calibration(
             failed += 1
             print(f"{item['id']:<10}{'调用失败':<8}")
             continue
-        ran += 1
+
+        points = record.get("knowledge_points") or []
         gold = item["label"]
+
+        if gold.get("is_correct"):
+            # 全对样本：只看「有没有被误判成错题」，不参与错因/知识点/相似题的分母
+            correct_ran += 1
+            verdict_ok = record.get("is_correct") is True
+            correct_hits += bool(verdict_ok)
+            print(f"{item['id']:<10}{'判对' if verdict_ok else '误判成错题':<8}")
+            continue
+
+        ran += 1
         gold_error = ERROR_TYPES.get(gold["error_type"], gold["error_type"])
         predicted_error = ERROR_TYPES.get(record.get("error_type"), record.get("error_type"))
         error_ok = predicted_error == gold_error
-        points = record.get("knowledge_points") or []
         primary_ok = bool(points) and points[0] == gold["knowledge_points"][0]
         top3_ok = gold["knowledge_points"][0] in points[:3]
         similar_counts.append(len(record.get("similar") or []))
@@ -258,7 +276,7 @@ def report_calibration(
         return f"{n}/{ran} = {n / ran * 100:.2f}%" if ran else "0/0"
 
     if model:
-        print(f"\n模型: {model}")
+        print(f"\n模型: {model}（缓存生成时）")
     if not_run:
         print(f"未运行: {not_run} 题（缓存里没有，不计入下面任何分母）")
     if failed:
@@ -270,6 +288,11 @@ def report_calibration(
         print(
             f"相似题: 平均 {sum(similar_counts) / len(similar_counts):.1f} 道，"
             f"满 3 道的题 {sum(1 for n in similar_counts if n >= 3)}/{len(similar_counts)}"
+        )
+    if correct_ran:
+        print(
+            f"全对样本判对: {correct_hits}/{correct_ran}"
+            "（只看是否误判成错题，不进上面任何分母）"
         )
 
 
