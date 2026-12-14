@@ -59,6 +59,17 @@ async function load() {
       router.replace({ query: { ...route.query, page: String(page.value) } })
       list = await listHistory(page.value, PAGE_SIZE)
     }
+    // 空库还挂着 ?page=N（清单 K2）：一条记录都没有，没有「最后一页」可退，
+    // 直接回第 1 页并把 page 参数从 URL 上去掉。
+    // 不能复用上面的 while：那里用 list.total > 0 做守卫，total=0 时一次都不进，
+    // URL 会一直留着 ?page=3，看着像"页码没生效"。契约 §4.2：服务端不回退，前端负责回退。
+    if (!list.items.length && page.value > 1) {
+      page.value = 1
+      const query = { ...route.query }
+      delete query.page
+      router.replace({ query })
+      list = await listHistory(1, PAGE_SIZE)
+    }
     items.value = list.items || []
     total.value = list.total || 0
     summary.value = await getSummary()
