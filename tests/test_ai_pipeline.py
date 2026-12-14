@@ -7,7 +7,13 @@ import pytest
 
 from ai import prompts
 from ai.client import LLMClient
-from ai.errors import LLMError, LLMFormatError, LLMRateLimitError, LLMTimeoutError
+from ai.errors import (
+    LLMError,
+    LLMFormatError,
+    LLMRateLimitError,
+    LLMTimeoutError,
+    LLMTruncatedError,
+)
 from ai.pipeline import run
 from ai.rag import QuestionBank, load_vocab
 from ai.schema import normalize_verdict
@@ -204,9 +210,164 @@ def test_client_flags_truncated_output():
         },
     )
     client = _client(lambda request: truncated)
-    with pytest.raises(LLMFormatError) as exc_info:
+    # 连截两次 = 降级重试也救不回来，才抛给用户；文案里仍要说清是截断
+    with pytest.raises(LLMTruncatedError) as exc_info:
         client.complete_json(system="s", user="u")
     assert "截断" in str(exc_info.value)
+    assert exc_info.value.code == LLMFormatError.code, "对外仍是 LLM_ERROR 语义，契约不用改"
+
+
+# ---------- 连接复用与截断降级重试（#99）----------
+
+
+def _truncated_response() -> httpx.Response:
+    return httpx.Response(
+        200,
+        json={
+            "choices": [
+                {
+                    "finish_reason": "length",
+                    "message": {"content": '{"is_correct": false, "err'},
+                }
+            ],
+            "usage": {"total_tokens": 900},
+        },
+    )
+
+
+def test_client_builds_one_pool_and_reuses_it(monkeypatch):
+    """两次 complete_json 只能建一个 httpx.Client（一次诊断两次调用，#99）。
+
+    没有这一条的话，很容易被人“顺手”改回 `with httpx.Client(...)`：
+    功能完全正常、测试也全绿，只是每次诊断白付一次 DNS + TCP + TLS。
+    """
+    import ai.client as client_module
+
+    built: list[httpx.Client] = []
+    real_client = httpx.Client
+
+    def factory(*args, **kwargs):
+        kwargs.pop("transport", None)
+        made = real_client(*args, transport=httpx.MockTransport(lambda request: _chat_response('{"ok": true}')), **kwargs)
+        built.append(made)
+        return made
+
+    monkeypatch.setattr(client_module.httpx, "Client", factory)
+    client = LLMClient(base_url="http://stub/v1", api_key="k", model="m")
+    try:
+        client.complete_json(system="s", user="u")
+        client.complete_json(system="s", user="u")
+    finally:
+        client.close()
+
+    assert len(built) == 1, f"应只建一个连接池，实际建了 {len(built)} 个"
+    assert built[0].is_closed, "close() 要关掉自建连接池，别让 socket 悬着"
+
+
+def test_client_does_not_close_injected_pool():
+    """注入的 http 由调用方负责关（测试里到处传 MockTransport，别替人关）。"""
+    injected = httpx.Client(transport=httpx.MockTransport(lambda request: _chat_response('{"ok": true}')))
+    client = LLMClient(base_url="http://stub/v1", api_key="k", model="m", http=injected)
+    try:
+        client.complete_json(system="s", user="u")
+        client.close()
+        assert not injected.is_closed
+    finally:
+        injected.close()
+
+
+def test_truncation_retries_once_with_bigger_budget():
+    """截断是可自愈的：抬 max_tokens 再试一次（#99）。
+
+    断言的是**重试请求本身**的参数，而不是“有没有报错”——后者靠不住。
+    默认端点不认 thinking 参数，所以重试体里也不能凭空多出它（#111）。
+    """
+    seen: list[dict] = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        if len(seen) == 1:
+            return _truncated_response()
+        return _chat_response('{"ok": true}')
+
+    client = _client(handler)
+    assert client.complete_json(system="s", user="u", max_tokens=1400) == {"ok": True}
+
+    assert len(seen) == 2, "应恰好重试一次"
+    assert seen[0]["max_tokens"] == 1400
+    assert seen[1]["max_tokens"] == 2100, "重试要把配额抬到 1.5 倍"
+    assert "thinking" not in seen[0], "第一次不该擅自改调用参数"
+    assert "thinking" not in seen[1], (
+        "端点没开 thinking 时重试也不能注入：OpenAI 官方等端点对未知参数硬 400，"
+        "会把可自愈的截断变成必定失败（#111）"
+    )
+
+
+def test_truncation_retry_disables_thinking_when_endpoint_accepts_it():
+    """开了 thinking 的端点（reasoning 模型）重试时要把思考链关掉，把配额全留给 JSON。"""
+    seen: list[dict] = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        if len(seen) == 1:
+            return _truncated_response()
+        return _chat_response('{"ok": true}')
+
+    client = LLMClient(
+        base_url="http://stub/v1",
+        api_key="k",
+        model="m",
+        thinking_disabled=True,
+        http=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    assert client.complete_json(system="s", user="u", max_tokens=1400) == {"ok": True}
+
+    assert len(seen) == 2
+    assert seen[0]["thinking"] == {"type": "disabled"}
+    assert seen[1]["thinking"] == {"type": "disabled"}, "重试仍要关思考链"
+    assert seen[1]["max_tokens"] == 2100
+
+
+def test_truncation_retry_happens_only_once():
+    """抬了配额还截断 → 直接抛，不能无限重试把一次诊断拖成几十秒。"""
+    seen = {"n": 0}
+
+    def handler(request):
+        seen["n"] += 1
+        return _truncated_response()
+
+    client = _client(handler)
+    with pytest.raises(LLMTruncatedError):
+        client.complete_json(system="s", user="u")
+    assert seen["n"] == 2
+
+
+def test_truncation_retry_does_not_swallow_429():
+    """429 不能被截断重试分支吞掉：限流要立刻按 429 抛给前端（前端按 retryable 退避）。"""
+    seen = {"n": 0}
+
+    def handler(request):
+        seen["n"] += 1
+        return httpx.Response(429, text="slow down")
+
+    client = _client(handler)
+    with pytest.raises(LLMRateLimitError):
+        client.complete_json(system="s", user="u")
+    assert seen["n"] == 1
+
+
+def test_truncation_retry_does_not_swallow_timeout():
+    """超时同理：一次已等满设定值，不能被当成截断去再等一次。"""
+    seen = {"n": 0}
+
+    def handler(request):
+        seen["n"] += 1
+        raise httpx.ReadTimeout("too slow", request=request)
+
+    client = _client(handler)
+    with pytest.raises(LLMTimeoutError):
+        client.complete_json(system="s", user="u")
+    assert seen["n"] == 1
 
 
 def test_client_injects_thinking_only_when_enabled():

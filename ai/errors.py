@@ -60,6 +60,21 @@ class LLMFormatError(AIError):
     user_message = "模型返回内容不符合约定，本次诊断未能完成，请重试。"
 
 
+class LLMTruncatedError(LLMFormatError):
+    """模型输出被 `max_tokens` 截断（`finish_reason=length`）。
+
+    单独成类是为了让 `LLMClient` 能对它做一次**降级重试**，而不是像其它格式错误
+    那样直接抛给用户：截断不是「模型坏了」，是「配额不够」，抬 `max_tokens` 并关掉
+    思考链多半就好了（#99）。
+
+    对外仍是 `LLM_FORMAT_ERROR` 语义（`code` 与 `user_message` 都沿用父类），
+    契约与前端映射不需要改——重试后仍然截断才算这次诊断失败。
+    """
+
+    # 供重试分支判定，避免用 isinstance 之外的隐式约定；子类关系本身也够用
+    truncated = True
+
+
 class LLMError(AIError):
     """模型调用失败（连接失败、4xx/5xx、鉴权错误）。
 

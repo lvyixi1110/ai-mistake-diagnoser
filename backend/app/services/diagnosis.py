@@ -12,6 +12,7 @@
 """
 
 import copy
+import threading
 import time
 import uuid
 from datetime import datetime
@@ -34,6 +35,15 @@ from ai import LLMConfigError, LLMClient, run as run_ai_pipeline
 # 真实链路已接通（M2，#15 / #16）。是否真的走模型由 `_run_pipeline()` 的
 # 判定顺序决定：先看有没有密钥，再看链路是否就绪。
 PIPELINE_READY = True
+
+# 进程内复用一个 LLMClient（因此复用同一个 httpx 连接池，#99）：
+# 每请求新建客户端意味着每次诊断都重付一次 DNS + TCP + TLS，
+# 向跨境端点这一笔常是 100–300ms，而它全落在用户等结果的时间里。
+# 配置一变（换模型 / 换端点 / 改超时）就换客户端，键里带上全部相关字段，
+# 免得改完 .env 重启前还用着旧模型。
+_llm_client: LLMClient | None = None
+_llm_client_key: tuple[object, ...] | None = None
+_llm_client_lock = threading.Lock()
 
 # 契约 §3 中的示例题：f(x)=x^3-3x^2+2 在 [-1,4] 上的最值，学生漏掉了端点 x=4。
 # 订正：f'(x)=0 → x=0,2；f(0)=2，f(2)=-2，f(-1)=-2，f(4)=18 → 最大值 18、最小值 -2。
@@ -120,7 +130,10 @@ def _run_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:
 
 
 def _build_llm_client() -> LLMClient:
-    """按配置建客户端；配置不全时给「该填什么」而不是一个空指针。"""
+    """按配置建客户端；配置不全时给「该填什么」而不是一个空指针。
+
+    同一个配置只建一次，之后复用（连接池复用见模块顶部注释，#99）。
+    """
     settings = get_settings()
     if not settings.llm_base_url.strip():
         raise LLMConfigError(
@@ -131,14 +144,42 @@ def _build_llm_client() -> LLMClient:
         raise LLMConfigError(
             "已配置 LLM_API_KEY，但 LLM_MODEL 仍是默认值 stub；请在 .env 里填真实模型名。"
         )
-    return LLMClient(
-        base_url=settings.llm_base_url,
-        api_key=settings.llm_api_key,
-        model=settings.llm_model,
-        timeout=float(settings.llm_timeout_seconds),
-        json_mode=settings.llm_json_mode,
-        thinking_disabled=settings.llm_thinking_disabled,
+
+    global _llm_client, _llm_client_key
+    key: tuple[object, ...] = (
+        settings.llm_base_url,
+        settings.llm_model,
+        settings.llm_api_key,
+        float(settings.llm_timeout_seconds),
+        settings.llm_json_mode,
+        settings.llm_thinking_disabled,
     )
+    with _llm_client_lock:
+        if _llm_client is not None and _llm_client_key == key:
+            return _llm_client
+        if _llm_client is not None:
+            # 配置变了，旧连接池没人再用，关掉免得泄漏 socket
+            _llm_client.close()
+        _llm_client = LLMClient(
+            base_url=settings.llm_base_url,
+            api_key=settings.llm_api_key,
+            model=settings.llm_model,
+            timeout=float(settings.llm_timeout_seconds),
+            json_mode=settings.llm_json_mode,
+            thinking_disabled=settings.llm_thinking_disabled,
+        )
+        _llm_client_key = key
+        return _llm_client
+
+
+def close_llm_client() -> None:
+    """关掉进程内复用的连接池（lifespan 退出时调用）。"""
+    global _llm_client, _llm_client_key
+    with _llm_client_lock:
+        if _llm_client is not None:
+            _llm_client.close()
+        _llm_client = None
+        _llm_client_key = None
 
 
 def _real_pipeline(req: DiagnoseRequest) -> DiagnoseResponse:

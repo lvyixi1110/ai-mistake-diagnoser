@@ -72,6 +72,22 @@ python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，�
 不配 key 时脚本会友好报「缺少配置」并退出，不会发请求。这是 M2 收尾「真实模型基线」
 的一键自检入口，与 pytest 里用 FakeClient 的路径互补。
 
+## 连接复用与截断重试（#99）
+
+两件都在 `client.py`，都属于「不影响正确性但决定体验」的事：
+
+- **一个 `LLMClient` 一个连接池**。一次诊断是两次串行调用（verdict → steps），
+  共用同一连接即只付一次 DNS + TCP + TLS；跨境端点单次握手常在 100–300ms，
+  而这段时间正好是用户盯着转圈的时间。`backend/app/services/diagnosis.py`
+  按配置复用一个客户端实例，进程退出由 `lifespan` 调 `close_llm_client()` 关池。
+  实测：两次调用 → 2 次请求、**1 次 TCP 连接**（本地 HTTP 服务计连接数）。
+- **`finish_reason=length` 会降级重试一次**。截断不是「模型坏了」，是「配额不够」，
+  所以抛 `LLMTruncatedError`（`LLMFormatError` 的子类，对外仍是 `LLM_ERROR` 语义），
+  由客户端把 `max_tokens × 1.5` 再跑一次（端点既然开了 `thinking` 就顺手关掉，没开则不注入——`#111`）；再截断才抛给用户。
+  **429 / 超时不走这条路径**——那两条的处置方式（立刻抛、让前端退避）已有用例钉住。
+
+自建的连接池归 `LLMClient` 所有；测试里注入的 `http=` 由调用方负责关闭，`close()` 不去碰。
+
 ## 已知边界
 
 - 题库持续扩充中（当前数量与分布见 `rag/questions.json`），现阶段只够演示与流程验证；50 题评测集（#14）进来后替换 `questions.json` 即可，检索接口不变。

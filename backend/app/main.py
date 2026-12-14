@@ -24,7 +24,7 @@ from app.core.errors import (
     validation_exception_handler,
 )
 from app.models import db
-from app.services.diagnosis import PIPELINE_READY
+from app.services.diagnosis import PIPELINE_READY, close_llm_client
 
 from ai.errors import AIError
 
@@ -54,6 +54,10 @@ async def lifespan(app: FastAPI):
                 settings.llm_model,
             )
     yield
+
+    # 退出时关掉复用的模型连接池（#99）：uvicorn 重新加载 / 停机时别把 socket 留在
+    # TIME_WAIT 里，也别让 reload 反复攒连接。
+    close_llm_client()
 
 
 app = FastAPI(
