@@ -100,7 +100,14 @@ async function submit() {
           输入内容已为你保留，可直接重试。
         </div>
       </div>
-      <button class="btn btn-ghost" type="button" @click="submit">重试</button>
+      <button
+        v-if="error.retryable"
+        class="btn btn-ghost"
+        type="button"
+        @click="submit"
+      >
+        重试
+      </button>
     </div>
 
     <form class="card" @submit.prevent="submit">
