@@ -161,7 +161,7 @@
 >
 > 通过阈值：**错因一致率与对错判断准确率已于 2026-12-11 定稿**；验收按上表**五项**判定（前四项为立项指标，第五项为补充指标）。知识点一致率、Top-3 命中率、相似题考点匹配度已于 2026-12-14 依本次 50 题基线**确认**（#17 第二批，@Wcyy1031 于 2026-12-14 确认）。
 >
-> **真实基线（2026-12-14，`deepseek-flash`，提示词 v0.2.2，`temperature=0.0`，`LLM_THINKING_DISABLED=true`，与生产同口径）**：错因 30/41 = 73.17%；误报 2/9 = 22.22%；漏报 1/41；对错 47/50 = 94.00%；primary 39/50 = 78.00%（含上位 46/50 = 92.00%）、Top-3 49/50 = 98.00%、`UNMAPPED` 0/50；相似题平均 3.00 道、满 3 道 50/50 = 100%、零覆盖 0/50（题库补至 57 道，新增 21 道覆盖 7 个上位 code）。**50 题一次跑通、0 失败，总耗时 81 秒**。四项立项指标全部达标。**v0.2.2 是对着同一 50 题的失分点改的，73.17% 属样本内结果，不能当作未见题目的泛化估计**（报告 §9.4）。详见 [`docs/eval-report.md`](docs/eval-report.md)。
+> **真实基线（2026-12-14，`deepseek-flash`，提示词 v0.2.2，`temperature=0.0`，`LLM_THINKING_DISABLED=true`，与生产同口径）**：错因 30/41 = 73.17%；误报 2/9 = 22.22%；漏报 1/41；对错 47/50 = 94.00%；primary 39/50 = 78.00%（含上位 46/50 = 92.00%）、Top-3 49/50 = 98.00%、`UNMAPPED` 0/50；相似题平均 3.00 道、满 3 道 50/50 = 100%、零覆盖 0/50（题库补至 57 道，新增 21 道覆盖 7 个上位 code）。**50 题一次跑通、0 失败，总耗时 81 秒**。四项立项指标 + 一项补充指标（对错判断准确率）**五项均已达标**。**v0.2.2 是对着同一 50 题的失分点改的，73.17% 属样本内结果，不能当作未见题目的泛化估计**（报告 §9.4）。详见 [`docs/eval-report.md`](docs/eval-report.md)。
 >
 > **口径提醒**：四项指标都有 50 题数，三项要看口径。① 知识点同时给精确/含上位：gold 粗、模型细（如 gold `CALC-LIMIT`、模型 `CALC-LIMIT-EQUIV`）算含上位命中，精确率因此只有 78%。② 相似题 3.00 道是**检索层覆盖**，题库已补至 57 道，50 题零覆盖 0；`MATH-ALG` 仍无题库题，但没有评测题的 primary 落在其上；「配不配」已抽 5 道校准题：8 对练 / 7 部分 / 0 不配（报告 §4.3），仍属小样本。③ **运行口径必须说清**：本基线关闭思考链（与生产一致），开启思考链时是错因 78.05%、对错 98%、可用率 94%（3 题截断），两套数字不能混引（报告 §1.2）。④ 错因 73.17% 是同集调参的样本内结果，引用时必须带这句。
 
@@ -200,7 +200,7 @@ ai-mistake-diagnoser/
 │   └── package.json
 ├── data/                  # 评测数据（#14）
 │   ├── eval_dataset.json  # 50 道评测集，高数 43 + 基础 7（错题 41 / 全对 9）
-│   ├── eval_predictions.json  # deepseek-chat 50 题判定缓存
+│   ├── eval_predictions.json  # 50 题判定缓存（历史：chat 口径，非当前基线）
 │   ├── calib_predictions.json # 5 道校准题诊断结果（含知识点与相似题）
 │   └── samples/           # 标注规范、5 道校准题
 ├── eval_script.py         # 数据集校验 + 真实模型评测（--run-model / --calibration）
@@ -341,20 +341,18 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 - **12/09 数据集冻结** —— 之后再改标注，前面跑的评测全部作废
 - **12/13 端到端跑通** —— 否则演示没有可展示的东西
 
-> **进度快照（按仓库现状，细则见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
+> **进度快照（2026-12-14 收尾，按仓库现状；逐条勾选见 [#64](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/64)，总跟踪见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架、契约 v0.1（§1–§4 全部实化，无「待细化」）、五个页面、CI 三项必过（M0，tag `v0.1.0`）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集，错题 41 / 全对 9，五类错因均 ≥ 6（#46 · #53）；真实模型基线，提示词 v0.2.2（#49 · #53 · #73 · #72）；**单端口同源部署**（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；90 个用例全绿（89 passed / 1 skipped）。
+> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 v0.1 与 5 道校准题（#12 · #40 · #42）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **36 ✅ / 1 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口；那 1 ⚠️ 是清单 K2，见下）；90 个用例全绿（89 passed / 1 skipped）。
 >
-> **尚未落地**（按缺口归口）：
+> **仍未闭环（均不阻塞 12/15 交付）**：
 >
-> - **#18** 四项指标已有 50 题数（2026-12-14 flash + v0.2.2 + 关闭思考链）；「配不配」已完成 5 道抽样（8 对练 / 7 部分 / 0 不配，报告 §4.3）；题库已补齐，零覆盖 0
-> - **#17** 第二批三项阈值已于 2026-12-14 确认（≥75%/≥90%、≥95%、覆盖 ≥75% 且平均 ≥2.0，W 确认）；第一批两项 2026-12-11 定稿（≥65% / ≥90%）
-> - **#16** 题库已补至 57 题（36 + 21 道，覆盖 7 个原先无题的上位 code），待终检后收口；相似题召回上限随题库继续增长
-> - **#13** 三份试标已交齐，但真正盲标只有 1 份（另两份为 nonblind），「三人一致率」不成立；已改口径为「盲标偏差分析 + 规范回改」（见 #13）
-> - **#11** 契约已于 2026-12-14 **定稿 v0.1**（三方 review 齐：前端 12-11、AI 12-13、后端 12-14），标题与状态行已改为定稿版，接口变更改走 §5「版本与变更」
-> - **#35** 端到端真 key 已跑（生产口径 50/50 一次通过，81 秒）；手工回归 API 层 24 项已过，UI 项待人工
+> - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单
+> - **#91** 标注规范 v0.2：3 条错因裁决未写进规范，校准集缺 1 道「全对」样本（#13 的遗留）
+> - **清单 K2**（[`docs/manual-test.md`](docs/manual-test.md) §五，**待修**，前端）：空库访问 `?page=3` 时页面正常但 URL 不回落最后一页。契约 §4.2 已写「服务端不回退、前端负责回退到最后一页」，按缺陷处理；12-14 执行记录里按清单允许记了 ⚠️（该条无独立 issue，登记在清单 §五 的 K2）
+> - **二期清单**：holdout 数据集重提错因分（当前 73.17% 属样本内）、`MATH-ALG` 补题、「配不配」抽样从 5 道扩到 20+、前端数学渲染
 >
-> 一句话：**主链路、同源部署与首版基线都已成型，剩余缺口集中在「三项指标无数」。**
+> 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化、标注规范 v0.2）和一个待修的前端小缺陷（清单 K2），都不影响本期验收。
 
 ### 风险与对策
 
@@ -487,17 +485,17 @@ git tag -a v0.2.0-m2 -m "M2 完成：真实诊断链路接通" origin/dev && git
 
 ## 16. 待补充事项
 
-以下内容立项书未明确，需在项目推进中补齐。**已全部转为 Issue 跟踪**，逐项闭环后从本表移除。
+以下内容立项书未明确，需在项目推进中补齐。**已于 2026-12-14 全部闭环，本表已无待办**——按本节自己的规则（「逐项闭环后从本表移除」），下面只留闭环结论备查，不再作为待办。
 
 > 进度与分工以 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 为准；本表只记「需求本身还没定」的事项，不记已完成任务。
 
-| # | 待补充项 | 影响范围 | 责任方 | Issue |
-| --- | --- | --- | --- | --- |
-| 1 | 三项评测指标的目标阈值（知识点一致率、Top-3 命中率、相似题考点匹配度；另两项已于 2026-12-11 定稿） | 验收标准 | @Wcyy1031 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
-| 3 | 私有题库的数据来源、规模与初始化方式 | RAG 方案 | @Wcyy1031 | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
-| 4 | 例会时间与日常沟通群（联系人已定：李奕欣 2147856575@qq.com） | 沟通安排 | @lvyixi1110 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
+| # | 已闭环项 | 结论 | Issue |
+| --- | --- | --- | --- |
+| 1 | 三项评测指标的目标阈值（知识点一致率、Top-3 命中率、相似题考点匹配度） | 2026-12-14 依 50 题生产基线确认：≥75% / ≥90%（精确 / 含上位）、≥95%、覆盖 ≥75% 且平均 ≥2.0；另两项 2026-12-11 定稿（≥65% / ≥90%）。五项均已达标 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
+| 3 | 私有题库的数据来源、规模与初始化方式 | 固定题库 **57 道**（19 个 code × 3），随仓库交付、关键词检索召回；向量检索列二期。覆盖 7 个原无题的上位 code，50 题零覆盖 **12 → 0**（12 是 36 题旧题库的交付口径；同一旧题库下思考链口径为 13；题库补至 57 道后两种口径均为 0，报告 §1.2 是补齐后的数） | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
+| 4 | 例会时间与日常沟通群 | 联系人已定（李奕欣 2147856575@qq.com）；实际协作以 Issue / PR 评论 + 群聊为主（12-10 至 12-14 的 review 时间戳可查），例会时间未写入仓库 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
 
-> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 `deepseek-chat`，OpenAI 兼容端点，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 v0.1，[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
+> ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 DeepSeek OpenAI 兼容端点，**交付基线 `deepseek-flash`**，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 v0.1，v0.2 待补三条裁决见 [#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)，[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
 
 ---
 
