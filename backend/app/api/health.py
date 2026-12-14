@@ -1,5 +1,6 @@
 from fastapi import APIRouter
 
+from app import __version__
 from app.core.config import get_settings
 from app.services.diagnosis import PIPELINE_READY
 
@@ -21,6 +22,7 @@ def health() -> dict:
     # 而 diagnose 返回的恰恰是演示数据。
     return {
         "status": "ok",
+        "version": __version__,
         "pipeline_ready": PIPELINE_READY,
         "fake_mode": settings.use_fake_data,
         "model": settings.llm_model,

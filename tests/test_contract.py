@@ -13,6 +13,7 @@ import uuid
 import pytest
 
 from ai.errors import LLMConfigError
+from app import __version__
 from app.core.config import get_settings
 from app.core.errors import PipelineNotReadyError
 from app.schemas.diagnosis import DiagnoseRequest
@@ -58,8 +59,20 @@ def test_health(client):
     assert res.status_code == 200
     body = res.json()
     assert body["status"] == "ok"
+    assert body["version"] == __version__
     assert isinstance(body["pipeline_ready"], bool)
     assert isinstance(body["fake_mode"], bool)
+
+
+def test_openapi_version_matches_release_version(client):
+    """/docs 与 /openapi.json 显示的版本必须与交付版本同源。
+
+    之前 FastAPI(version="0.1.0") 硬编码，仓库发到 v0.2.1 时打开 /docs 还是 0.1.0，
+    演示时当场对不上账（#97）。这条把「只有一处版本号来源」锁住。
+    """
+    info = client.get("/openapi.json").json()["info"]
+    assert info["version"] == __version__
+    assert client.get("/api/health").json()["version"] == info["version"]
 
 
 def test_health_fake_mode_matches_diagnose(client):

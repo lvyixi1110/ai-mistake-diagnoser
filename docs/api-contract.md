@@ -229,6 +229,7 @@
 ```json
 {
   "status": "ok",
+  "version": "0.2.2",
   "pipeline_ready": true,
   "fake_mode": false,
   "model": "deepseek-flash",
@@ -239,6 +240,7 @@
 | 字段 | 类型 | 必有 | 说明 |
 | --- | --- | --- | --- |
 | `status` | string | 是 | 恒为 `"ok"`；健康与否以此字段为准 |
+| `version` | string | 是 | 服务版本号，与 `/openapi.json` 的 `info.version` 同源（`backend/app/__init__.py` 的 `__version__`，发版只改那一处） |
 | `pipeline_ready` | bool | 是 | 真实诊断链路是否已接入（代码常量） |
 | `fake_mode` | bool | 是 | **此刻**是否返回演示数据（没配密钥或显式 `FAKE_MODE=true`） |
 | `model` | string | 是 | 当前配置的模型名（未配置时可能为空串） |
