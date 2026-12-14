@@ -1,6 +1,6 @@
-# 诊断服务接口契约（v0.1 草案）
+# 诊断服务接口契约（v0.1）
 
-> 状态：**草案，待评审**。定稿前接口可调整，但一旦有分支依赖，变更需走 Issue 讨论。
+> 状态：**v0.1 定稿（2026-12-14）**。三方 review 已齐并同意定稿（前端 12-11、AI 12-13、后端 12-14，见 #11）。此后接口不再调整；确需变更时先提 Issue、三方确认后升版本号（不兼容升 `v0.2`），流程见 §5。
 > 本契约是前后端解耦的依据：前端可先用本文档中的示例响应做 Mock，后端可实现返回假数据的版本，AI 侧按字段交付。
 
 ## 1. 通用约定
@@ -120,10 +120,10 @@
     }
   ],
   "meta": {
-    "model": "deepseek-chat",
+    "model": "deepseek-flash",
     "latency_ms": 6120,
     "rag_hit_count": 4,
-    "prompt_version": "v0.2.1",
+    "prompt_version": "v0.2.2",
     "created_at": "2026-12-04T10:21:33+08:00",
     "fake_mode": false
   }
@@ -228,8 +228,8 @@
   "status": "ok",
   "pipeline_ready": true,
   "fake_mode": false,
-  "model": "deepseek-chat",
-  "prompt_version": "v0.2.1"
+  "model": "deepseek-flash",
+  "prompt_version": "v0.2.2"
 }
 ```
 
@@ -376,4 +376,6 @@
 | 2 | RAG 不可用时是否改为**降级返回**：200 + 空 `similar_questions` + 新增 `meta.rag_degraded=true`，前端据此提示「本轮未能推荐相似题」而不是报错。**本期为整单 503**（见 §3）：降级要新增 `meta` 字段并联动前端文案，属二期 | 前端文案、§3 错误表与降级表 |
 | 3 | ~~`error.message` 的清洗范围补齐~~ **已收口（2026-12-14，PR 见 #69）**：`LLMError` / `LLMFormatError` 补上 `user_message`，`INTERNAL_ERROR` 的「该填哪个环境变量」提示有意保留（部署者唯一排障线索，且不含路径/密钥/上游报文）。三条断言在 `tests/test_contract.py` | §3 错误响应的 message 约束；跟踪 issue #69 |
 
-**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek `deepseek-chat`，OpenAI 兼容端点；预算与选型结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
+**已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek OpenAI 兼容端点，**交付基线为 `deepseek-flash`**；12-11 的早期基线是 `deepseek-chat`，两者差异见评测报告 §1.2，选型与预算结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
+
+> **定稿口径（2026-12-14）**：上表第 1、2 项**不构成 v0.1 的未决空洞**——第 1 项（SSE 流式）与第 2 项（RAG 降级返回）均列**二期**，本期实现固定为「非流式 + RAG 不可用时整单 503」；第 3 项已收口（#69 / PR #90）。也就是说 v0.1 的**报文形状已完全确定**，剩余两项是功能增强，不是形状未定。
