@@ -171,7 +171,11 @@
 
 > `error.message` 是**给用户看**的文案，前端会原样渲染（`InputView.vue` 的 `{{ error.message }}`）。**不得包含绝对路径、堆栈、上游原始报文、密钥片段**；排查用的详细原因写进服务日志（`ai_exception_handler` 的 `logger.warning` 已带异常原文）。
 >
-> **当前实化范围（别当成已全部做到）**：只有 `RAG_UNAVAILABLE` 用上了固定文案（`AIError.user_message`）。`LLM_ERROR`（含 `LLMFormatError`）与 `INTERNAL_ERROR` 仍直出异常自述，**可能带上游响应片段、模型原始输出、内部配置项名**（如 `LLM_BASE_URL` 的值）。上面的约束是目标态，补齐计划见 §6 待定第 3 条。
+> **当前实化范围（2026-12-14，#69 收口后）**：除 `INTERNAL_ERROR` 外，每个 `AIError` 子类都自带固定文案（`AIError.user_message`）：`RAG_UNAVAILABLE`、`LLM_ERROR`（含 `LLMFormatError`）、`LLM_TIMEOUT`、`RATE_LIMITED`。异常自述（含绝对路径 / 上游报文 / 模型原始输出）只进服务日志。
+>
+> **唯一有意保留自述的是 `INTERNAL_ERROR`（`LLMConfigError`）**：它写的是「该填哪个环境变量」，是部署者唯一的排障线索，且不含路径 / 密钥 / 上游报文（其中唯一的 URL 是公共示例端点）。这一条不是欠账，是取舍。
+>
+> 锁在哪：`tests/test_contract.py` 四条用例——① 逐类扫 `AIError` 子类，缺 `user_message` 直接失败（防「以后新加的异常类」重演）；② `LLM_ERROR` 构造带密钥片段与路径的上游报文；③ `LLMFormatError` 构造带题面的输出；④ `INTERNAL_ERROR` 断言排障提示原样保留。
 
 | HTTP | `error.code` | 含义 | `retryable` |
 | --- | --- | --- | --- |
@@ -370,6 +374,6 @@
 | --- | --- | --- |
 | 1 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
 | 2 | RAG 不可用时是否改为**降级返回**：200 + 空 `similar_questions` + 新增 `meta.rag_degraded=true`，前端据此提示「本轮未能推荐相似题」而不是报错。**本期为整单 503**（见 §3）：降级要新增 `meta` 字段并联动前端文案，属二期 | 前端文案、§3 错误表与降级表 |
-| 3 | `error.message` 的清洗范围补齐：`LLM_ERROR`（`ai/client.py` 的上游报文截断、`ai/schema.py` 的原始值）与 `INTERNAL_ERROR`（`services/diagnosis.py` 的配置项名）也要给 `user_message`。**`INTERNAL_ERROR` 的「该填哪个环境变量」提示有意保留**——它是部署者唯一的排障线索，且不含路径/密钥/上游报文。本期只有 `RAG_UNAVAILABLE` 实化 | §3 错误响应的 message 约束、前端文案；tracking 见 #69 |
+| 3 | ~~`error.message` 的清洗范围补齐~~ **已收口（2026-12-14，PR 见 #69）**：`LLMError` / `LLMFormatError` 补上 `user_message`，`INTERNAL_ERROR` 的「该填哪个环境变量」提示有意保留（部署者唯一排障线索，且不含路径/密钥/上游报文）。三条断言在 `tests/test_contract.py` | §3 错误响应的 message 约束；跟踪 issue #69 |
 
 **已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek `deepseek-chat`，OpenAI 兼容端点；预算与选型结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
