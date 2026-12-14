@@ -53,10 +53,14 @@ async function load() {
   error.value = null
   try {
     let list = await listHistory(page.value, PAGE_SIZE)
-    // 页码越界（删掉了最后一页的唯一一条，或直接访问 ?page=99）→ 退到最后一页
-    while (!list.items.length && page.value > 1 && list.total > 0) {
-      page.value -= 1
-      router.replace({ query: { ...route.query, page: String(page.value) } })
+    // 页码越界时一次性退到最后一页（清单 K2 / 契约 §4.2：服务端不回退，前端负责）。
+    // 原来写的是 `while (page > 1) page -= 1` 逐页回退——`?page=99` 会连发 97 次请求，
+    // 而且空库（total=0）时 while 条件里 `total > 0` 不成立，URL 就停在 ?page=3 上不动了。
+    // 现在直接按 total 算出最后一页（空库时就是 1），一步到位并同步 URL。
+    const lastPage = Math.max(1, Math.ceil((list.total || 0) / PAGE_SIZE))
+    if (page.value > lastPage) {
+      page.value = lastPage
+      router.replace({ query: { ...route.query, page: String(lastPage) } })
       list = await listHistory(page.value, PAGE_SIZE)
     }
     items.value = list.items || []

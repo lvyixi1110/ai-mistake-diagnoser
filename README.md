@@ -177,7 +177,7 @@ ai-mistake-diagnoser/
 │   ├── api-contract.md    # 诊断服务接口契约（v0.1，2026-12-14 定稿）
 │   ├── knowledge-points.md # 知识点词表 v0.1（24 个 code：12 细分 + 12 上位）
 │   ├── manual-test.md     # 手工回归清单（37 条）
-│   ├── manual-test-20261214.md # 12/14 回归执行记录（36 ✅ / 1 ⚠️ / 0 ❌，复验后）
+│   ├── manual-test-20261214.md # 12/14 回归执行记录（37 ✅ / 0 ⚠️ / 0 ❌，K2 修复后）
 │   └── eval-report.md     # 真实模型基线（2026-12-14）
 ├── backend/               # FastAPI 服务
 │   ├── app/
@@ -306,6 +306,8 @@ pip install -r backend/requirements.txt -r backend/requirements-dev.txt
 pytest
 ```
 
+前端 UI 回归**按需**跑、不进 CI：`cd frontend && npm run build && npm run test:ui:k2`（K2 页码越界，18 条断言）。需要一个空库 + 假数据模式的后端（默认 `http://127.0.0.1:8010`）、本机 Chrome/Edge 与 Node ≥ 22；前置条件由脚本自检，说明见 [`docs/manual-test-20261214.md`](docs/manual-test-20261214.md) §三.3。
+
 `tests/test_contract.py` 的作用是**锁住接口契约**：改动响应结构时会先在这里失败，提醒同步更新文档与前端。用例只断言契约允许的形状与内部一致性（例如「有 error_step_no 就必须有 error_type」「首个出错步骤在 steps 里必须标记为 error」），不锁死具体诊断内容。
 
 当前共 **94 个用例（93 passed / 1 skipped）**：`test_contract` 30、`test_ai_pipeline` 22、`test_spa_deploy` 9、`test_eval_script` 11、`test_sample_checks` 6、`test_knowledge_map` 5、`test_diagnose_real` 5、`test_knowledge_vocab` 3、`test_eval_kp_metrics` 3。其中 `test_ai_pipeline` 的 client 系列（截断识别、`thinking` 开关、429 / 5xx / 超时的错误映射）随 #45 增加；`test_spa_deploy` 用 `tmp_path` 造假 dist，锁住「子路由回落 `index.html`」「`/api/*` 不回落 HTML」「`..` 不越界」「dist 不完整时跳过挂载」四条——`dist/` 在 `.gitignore` 里，这些路径在 CI 中不会被真实构建产物覆盖，只能单独测（#57）。`test_correct_solution_reports_no_error`（全对分支）需要真实链路判定，假数据模式下自动跳过。
@@ -343,15 +345,14 @@ CI **不跑 lint**：现阶段三人并行，先保证「能跑通」这个信�
 
 > **进度快照（2026-12-14 收尾，按仓库现状；逐条勾选见 [#64](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/64)，总跟踪见 [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35)）**
 >
-> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 **v0.2** 与 **6 道**校准题（五类错因各 1 道 + 1 道全对样本，#12 · #40 · #42 · #91）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **36 ✅ / 1 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口；那 1 ⚠️ 是清单 K2，见下）；94 个用例全绿（93 passed / 1 skipped）。
+> **已落地**：骨架与协作设施（M0，tag `v0.1.0`）；**契约 v0.1 已定稿**（三方 review 齐，`a410d25`，#11）；四个页面（录入 / 报告 / 错题本 / 详情）；单端口同源部署（`StaticFiles` + SPA fallback，子路由刷新不再 404，#57）；标注规范 **v0.2** 与 **6 道**校准题（五类错因各 1 道 + 1 道全对样本，#12 · #40 · #42 · #91）；50 题评测集（错题 41 / 全对 9，五类错因均 ≥ 6，#46 · #53）；真实模型基线与提示词 v0.2.2（#49 · #53 · #72 · #73）；**五项指标全部达标**（#17 / #18 已关）；题库 57 道、零覆盖 0（#16 已关）；37 条手工回归 **37 ✅ / 0 ⚠️ / 0 ❌**（#64 第 10 条 / [#35](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/35) 收口，清单 K2 已修）；94 个用例全绿（93 passed / 1 skipped）。
 >
 > **仍未闭环（均不阻塞 12/15 交付）**：
 >
-> - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单
-> - **清单 K2**（[`docs/manual-test.md`](docs/manual-test.md) §五，**待修**，前端）：空库访问 `?page=3` 时页面正常但 URL 不回落最后一页。契约 §4.2 已写「服务端不回退、前端负责回退到最后一页」，按缺陷处理；12-14 执行记录里按清单允许记了 ⚠️（该条无独立 issue，登记在清单 §五 的 K2）
+> - **#83** 前端无自动化测试：11 条 + 8 条回归断言脚本在仓库外，CI 只跑 `npm run build`，前端改动仍靠手测清单（K2 的 18 条已入库 `frontend/scripts/`、`npm run test:ui:k2`，#95；其余两组仍在仓库外）
 > - **二期清单**：holdout 数据集重提错因分（当前 73.17% 属样本内）、`MATH-ALG` 补题、「配不配」抽样从 5 道扩到 20+、前端数学渲染
 >
-> 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化）和一个待修的前端小缺陷（清单 K2），都不影响本期验收。
+> 一句话：**主链路、同源部署、五项指标与契约定稿都已成型**；剩下的只有二期技术债（前端自动化），本期已无待修缺陷。
 
 ### 风险与对策
 
