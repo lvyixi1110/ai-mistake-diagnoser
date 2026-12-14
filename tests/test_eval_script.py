@@ -72,3 +72,30 @@ def test_save_predictions_allows_same_size_overwrite(tmp_path):
     updated = [{"id": i, "error_type": "formula_misuse"} for i in range(1, 6)]
     assert eval_script.save_predictions(updated, target, "stub")
     assert json.loads(target.read_text(encoding="utf-8"))["items"] == updated
+
+
+def test_build_client_reads_thinking_and_timeout(monkeypatch):
+    """评测口径要能对齐生产：漏传这两个参数会让评测开着思考链、生产关着（#72）。"""
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("LLM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("LLM_MODEL", "deepseek-flash")
+    monkeypatch.setenv("LLM_TIMEOUT_SECONDS", "60")
+    monkeypatch.setenv("LLM_THINKING_DISABLED", "true")
+
+    client = eval_script.build_client()
+
+    assert client.timeout == 60.0
+    assert client.thinking_disabled is True
+
+
+def test_build_client_defaults_keep_old_behavior(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "sk-test")
+    monkeypatch.setenv("LLM_BASE_URL", "https://example.invalid/v1")
+    monkeypatch.setenv("LLM_MODEL", "deepseek-flash")
+    monkeypatch.delenv("LLM_TIMEOUT_SECONDS", raising=False)
+    monkeypatch.delenv("LLM_THINKING_DISABLED", raising=False)
+
+    client = eval_script.build_client()
+
+    assert client.timeout == 30.0
+    assert client.thinking_disabled is False

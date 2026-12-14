@@ -76,4 +76,4 @@ python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，�
 
 - 题库持续扩充中（当前数量与分布见 `rag/questions.json`），现阶段只够演示与流程验证；50 题评测集（#14）进来后替换 `questions.json` 即可，检索接口不变。
 - 检索是一期实现（知识点加权 + 字符二元组相似度），题库上千条时换向量检索，`QuestionBank.search` 签名不变。
-- 知识点词表 v0.1 现有 23 个 code（12 个细分 + 11 个上位），`UNMAPPED` 的比例是下一步扩表的依据；上位 code 通过 `children` 在检索时向下展开。
+- 知识点词表 v0.1 现有 24 个 code（12 个细分 + 12 个上位），`UNMAPPED` 的比例是下一步扩表的依据；上位 code 通过 `children` 在检索时向下展开。

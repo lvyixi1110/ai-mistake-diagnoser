@@ -125,7 +125,24 @@ def build_client():
             "再运行 python eval_script.py --run-model。"
         )
     json_mode = os.environ.get("LLM_JSON_MODE", "true").strip().lower() != "false"
-    return LLMClient(base_url=base_url, api_key=api_key, model=model, json_mode=json_mode)
+    # 评测口径必须能对齐生产：backend 会把 LLM_THINKING_DISABLED / 超时传给客户端
+    # （backend/app/services/diagnosis.py），这里漏传会让评测开着思考链、生产关着，
+    # 两套数字不可比（#72 评审指出）。默认值保持原行为：30s、不注入 thinking。
+    timeout = float(os.environ.get("LLM_TIMEOUT_SECONDS", "30") or 30)
+    thinking_disabled = os.environ.get("LLM_THINKING_DISABLED", "false").strip().lower() in {
+        "1",
+        "true",
+        "yes",
+        "on",
+    }
+    return LLMClient(
+        base_url=base_url,
+        api_key=api_key,
+        model=model,
+        json_mode=json_mode,
+        timeout=timeout,
+        thinking_disabled=thinking_disabled,
+    )
 
 
 def run_model(items: list[dict[str, Any]], client, limit: int | None) -> list[dict[str, Any]]:

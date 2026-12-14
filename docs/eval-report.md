@@ -2,32 +2,51 @@
 
 > 模型：`deepseek-flash`（OpenAI 兼容端点 `https://api.deepseek.com/v1`）
 > 提示词版本：`v0.2.2`；知识点词表：24 个 code（12 细分 + 12 上位）；`temperature=0.0`
+> **运行口径 = 生产口径**：`LLM_THINKING_DISABLED=true`、超时 60s、`max_tokens=2000`
 > 数据集：[`data/eval_dataset.json`](../data/eval_dataset.json)（50 题，错题 41 / 全对 9）
-> 原始判定：[`data/eval_predictions.flash_v022.json`](../data/eval_predictions.flash_v022.json)（本次）；[`data/eval_predictions.json`](../data/eval_predictions.json) 为 12-11 `deepseek-chat` 基线，保留对照
-> 复现：`LLM_MODEL=deepseek-flash python eval_script.py --run-model --predictions data/eval_predictions.flash_v022.json`
+> 原始判定：[`data/eval_predictions.flash_v022_nothink.json`](../data/eval_predictions.flash_v022_nothink.json)（本次，交付口径）
+> 复现：`LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json`
 
 ## 1. 结论摘要
 
 | 指标 | 结果 | 说明 |
 | --- | --- | --- |
-| AI 错因辨别与人工评审一致率 | **32/41 = 78.05%** | 只统计 41 道人工判错的题；全对样本不参与 |
-| 全对样本误报率 | **1/9 = 11.11%** | 9 道全对样本中被 AI 误报为错题的比例，越低越好 |
-| 漏报（错题判成全对） | **0/41 = 0.00%** | 没有把错题放过去 |
-| 对错判断准确率 | **49/50 = 98.00%** | 二分类（对/错）准确率 |
-| 知识点 primary 一致率（精确） | **40/50 = 80.00%** | 分母 50 道 gold 可映射题；`UNMAPPED` 0 道 |
-| 知识点 primary 一致率（含上位） | **47/50 = 94.00%** | gold 粗 / 模型细，或反过来，都算命中 |
-| 知识点 Top-3 命中率（精确 / 含上位） | **48/50 = 96.00% / 49/50 = 98.00%** | 精确未中 id 5（父子关系）/ id 52；含上位仅 id 52 |
-| 相似题考点匹配度 | 平均 **2.22 道**；满 3 道 **37/50 = 74%**（目标 ≥75%，**差 1 题未达标**）；零覆盖 **13/50 = 26%** | 纯检索层，不含「配不配」人工判定；未达标原因是题库缺口（见 §4.2） |
+| AI 错因辨别与人工评审一致率 | **30/41 = 73.17%** | 只统计 41 道人工判错的题；全对样本不参与；阈值 ≥65% ✅ |
+| 全对样本误报率 | **2/9 = 22.22%** | 9 道全对样本中被 AI 误报为错题的比例，越低越好 |
+| 漏报（错题判成全对） | **1/41 = 2.44%** | 唯一漏报 id 39（公式误用被判全对） |
+| 对错判断准确率 | **47/50 = 94.00%** | 二分类（对/错）准确率；阈值 ≥90% ✅ |
+| 知识点 primary 一致率（精确） | **39/50 = 78.00%** | 分母 50 道 gold 可映射题；`UNMAPPED` 0 道；阈值 ≥75% ✅ |
+| 知识点 primary 一致率（含上位） | **46/50 = 92.00%** | gold 粗 / 模型细，或反过来，都算命中；阈值 ≥90% ✅ |
+| 知识点 Top-3 命中率（精确 / 含上位） | **49/50 = 98.00% / 98.00%** | 唯一未中 id 52（gold 导数与函数最值 → 模型函数性质）；阈值 ≥95% ✅ |
+| 相似题考点匹配度 | 平均 **2.28 道**；满 3 道 **38/50 = 76%**；零覆盖 **12/50 = 24%** | 纯检索层；阈值「覆盖 ≥75% 且平均 ≥2.0」✅ |
 
-一句话：**错因 78.05% 首次越过 65% 阈值，对错 98%、知识点 80%（含上位 94%）、Top-3 96%（含上位 98%）均可用；相似题 26% 的题零覆盖，仍全部落在题库没有对应题的上位考点。**
+一句话：**生产口径下四项立项指标全部达标**——错因 73.17%（≥65%）、知识点 78%/92%（≥75%/≥90%）、Top-3 98%（≥95%）、相似题覆盖 76%（≥75%）；50 题 **50/50 跑通、0 失败**，总耗时 81 秒。
 
-### 1.1 本次运行的口径说明（交付前需知）
+### 1.1 为什么这一版换了运行口径
 
-- **3 题在原配置下会被截断**：id 34 / 50 / 56 在 `max_tokens=2000` 时返回 `finish_reason=length`；补跑把上限提到 6000、超时 120s 后全部成功。按当前生产配置（2000 / 30s），这 3 题会失败，**实际可用率是 47/50 = 94%**。
-- **本次评测没有启用 `thinking` 关闭开关**：`eval_script.py` 的 `build_client()` 不读 `LLM_THINKING_DISABLED`，也不读 `LLM_TIMEOUT_SECONDS`，所以这批预测是「思考链开启 + 超时 30s + max_tokens 2000」跑出来的，3 题截断也来自这个组合。**开关本身有没有效，本次没有实测**，不能据此下结论。backend 是接了的（`backend/app/services/diagnosis.py` 把 `settings.llm_thinking_disabled` 传给客户端），要验需要走 backend 或 `scripts/smoke_real.py`。
-- **交付建议**：把 `max_tokens` 提到 4000、超时提到 60s（生产配置在 `ai/pipeline/diagnose.py` 与 `backend/app/core/config.py`）；如果确认 flash 的思考链可以用 `thinking={"type":"disabled"}` 关掉，再考虑开 `LLM_THINKING_DISABLED`，两者不必同时改。
-- 因此上表是「补跑后」的口径，不是「原配置一次跑完」的口径；两者差 3 题，报告不混用。
-- **跑批代码版本**：本次在 `origin/feat/prompt-v0.2.2`（`0676db2`，即 #73 的 PR 头）的工作树上跑，该提交的 `ai/client.py` 默认已是 `temperature=0.0`，与合入后的 `dev` 同源。缓存 `generated_at` 是 03:22Z、#73 合入是 03:24Z，时间上早两分钟，但代码一致，所以「`temperature=0.0`」这个口径成立。
+上一版（`eval_predictions.flash_v022.json`，78.05%）是**思考链开启**跑出来的，而生产链路是**关闭**的（`backend/app/services/diagnosis.py` 把 `settings.llm_thinking_disabled` 传给客户端）。两边口径不一致，数字不可比，这是 #72 评审（@Nothing-mash）指出的问题。
+
+根因在评测工具而非模型：`eval_script.py` 的 `build_client()` 原本不读 `LLM_THINKING_DISABLED`、也不读 `LLM_TIMEOUT_SECONDS`，于是评测默认「思考链开 + 30s」，长题在 `max_tokens=2000` 处被思考链吃满、`finish_reason=length`（id 34/50/56）。**本 PR 已补上这两个环境变量的读取**（默认值不变），评测口径从此可以与生产对齐。
+
+生产口径实测（本次）：
+
+| 项 | 思考链开启（旧口径） | 思考链关闭（交付口径） |
+| --- | --- | --- |
+| 50 题成功数 | 47/50（3 题截断，需补跑） | **50/50** |
+| 总耗时 | 约 6 分钟（含补跑） | **81 秒**（平均 1.6s/题） |
+| 错因一致率 | 32/41 = 78.05% | **30/41 = 73.17%** |
+| 对错准确率 | 49/50 = 98.00% | **47/50 = 94.00%** |
+| 知识点 primary（精确 / 含上位） | 40/50 / 47/50 | **39/50 / 46/50** |
+| Top-3（精确 / 含上位） | 48/50 / 49/50 | **49/50 / 49/50** |
+| 相似题（平均 / 满 3 道 / 零覆盖） | 2.22 / 37 / 13 | **2.28 / 38 / 12** |
+
+结论：关闭思考链后**可用率从 94% 变成 100%、速度快约 4 倍**，错因与对错各掉约 5pp、3.9pp（仍高于阈值），知识点基本持平，相似题覆盖反而从 74% 升到 76%（考点判定略有差异）。交付口径取生产口径，旧口径作为消融保留在 §1.2。
+
+### 1.2 消融：思考链开启（旧口径，保留对照）
+
+`data/eval_predictions.flash_v022.json`：错因 32/41 = 78.05%、对错 49/50 = 98.00%、误报 1/9、漏报 0、primary 40/50（含上位 47/50）、Top-3 48/50（含上位 49/50）、相似题 2.22 道 / 满 3 道 37/50 / 零覆盖 13/50。3 题（id 34/50/56）在 `max_tokens=2000` 下截断，用 `scripts/eval_retry.py` 把上限抬到 6000、超时 120s 补跑后计入。
+
+> 两个口径的差异**不是模型变差**：思考链会让模型在「审题/笔误」这类需要自我核对的类别上更谨慎（旧口径审题 6/6、新口径 3/6），但同时拉长输出、抬高失败率与延迟。交付要的是生产口径的表现，所以正文用 §1。
 
 ## 2. 数据构成
 
@@ -40,69 +59,69 @@
 
 ## 3. 50 题评测集结果
 
-命令：
+命令（三步，全部可复现）：
 
 ```bash
-# 1) 读缓存出统计（纯离线，不调模型）
-python eval_script.py --predictions data/eval_predictions.flash_v022.json
+# 1) 重跑 50 题（生产口径：关闭思考链 + 60s 超时）
+LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 \
+python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json
 
-# 2) 重跑：eval_script.py 走生产配置（max_tokens=2000 / 超时 30s），
-#    flash 有思考链，长题会截断成 error，所以必须补跑一轮
-LLM_MODEL=deepseek-flash python eval_script.py --run-model \
-  --predictions data/eval_predictions.flash_v022.json
-python scripts/eval_retry.py --predictions data/eval_predictions.flash_v022.json
+# 2) 知识点 / Top-3 / 相似题三项离线复算（本报告 §1、§3.4、§4.2 的数字都由它产出）
+python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022_nothink.json
 
-# 3) 知识点 / Top-3 / 相似题三项离线复算（本报告 §1、§3.4、§4.2 的数字都由它产出）
-python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json
+# 3) 只想看错因/对错，不调模型
+python eval_script.py --predictions data/eval_predictions.flash_v022_nothink.json
 ```
 
-> 第 2 步的补跑不是可选项：本次 50 题里有 3 题（id 34 / 50 / 56）在 `max_tokens=2000` 下返回
-> `finish_reason=length`，`scripts/eval_retry.py` 把上限抬到 6000、超时抬到 120s 才拿到结果。
-> 只跑 `eval_script.py` 得到的缓存会有 3 条 `error`，`eval_kp_metrics.py` 会把它们排除在分母外
-> （分母变 47），数字与本节对不上。
+> 若换成思考链开启的口径跑，`eval_script.py` 会有 3 题在 `max_tokens=2000` 处截断（`finish_reason=length`），需要用 `scripts/eval_retry.py` 补跑；生产口径下不需要这一步（本次 50/50 一次跑通）。
 
 ### 3.1 各错因命中率
 
-| 错因 | 命中 / 总数 |
+| 错因 | 命中 / 总数 | 旧口径（思考链开）对照 |
+| --- | --- | --- |
+| 概念混淆 | **9/10** | 8/10 |
+| 公式误用 | **10/13** | 8/13 |
+| 逻辑漏洞 | **4/6** | 5/6 |
+| 计算笔误 | **4/6** | 5/6 |
+| 审题错误 | **3/6** | 6/6 |
+
+### 3.2 全对样本被误报的类型（2 道）
+
+| 题号 | AI 判成的类型 |
 | --- | --- |
-| 概念混淆 | 8/10 |
-| 公式误用 | 8/13 |
-| 逻辑漏洞 | **5/6** |
-| 计算笔误 | **5/6** |
-| 审题错误 | **6/6** |
+| id 45 | 公式误用 |
+| id 50 | 逻辑漏洞 |
 
-### 3.2 全对样本被误报的类型（1 道）
-
-| AI 判成的类型 | 题数 |
-| --- | --- |
-| 逻辑漏洞 | 1 |
-
-### 3.3 错题错因分歧（9 道）
+### 3.3 错题错因分歧（10 道）
 
 | 人工 → AI | 题数 |
 | --- | --- |
-| 公式误用 → 计算笔误 | 3 |
-| 公式误用 → 概念混淆 | 2 |
-| 概念混淆 → 公式误用 | 2 |
+| 计算笔误 → 公式误用 | 2 |
+| 审题错误 → 概念混淆 | 2 |
+| 公式误用 → 概念混淆 | 1 |
+| 公式误用 → 计算笔误 | 1 |
+| 概念混淆 → 公式误用 | 1 |
 | 逻辑漏洞 → 计算笔误 | 1 |
-| 计算笔误 → 公式误用 | 1 |
+| 逻辑漏洞 → 概念混淆 | 1 |
+| 审题错误 → 公式误用 | 1 |
+| 公式误用 → 判为全对（漏报） | 1 |
 
 观察：
 
-- **审题错误 6/6**：v0.2.1 只有 1/6，这次全部判对，是「审题核对」段最直接的收益。
-- **计算笔误 5/6**：v0.2.1 为 0/6，只剩 1 道被判成公式误用；机械失误与公式错用的边界基本立住。
-- **逻辑漏洞 5/6**：从 6/6 回退 1 道（被判成计算笔误），是「笔误优先」规则的代价。
-- **公式误用 8/13**：有 3 道被判成计算笔误，说明模型对「公式错」与「算错」的边界仍偏保守。
-- 误报 **1/9 = 11.11%**：唯一一例仍判成逻辑漏洞，方向还是「过程省略但结论正确」。
-- 漏报 0：没有把错题放过去。
+- **审题错误 3/6**：比 v0.2.1 的 1/6 有改善，但不如思考链开启时的 6/6——「审题核对」依赖自我复核，关掉思考链后模型少做这一层，2 道被判成概念混淆。
+- **计算笔误 4/6**：v0.2.1 为 0/6，改善明确；剩余 2 道被判成公式误用，是「算错」与「公式用错」的经典边界。
+- **公式误用 10/13**：本次最好的一类（旧口径 8/13），说明关掉思考链后模型更倾向按显式规则归类，而不是长篇推理后改判。
+- **逻辑漏洞 4/6**：比旧口径少 1 道，2 道被判成计算笔误/概念混淆。
+- **误报 2/9 = 22.22%**：比旧口径（1/9）多 1 道，抽样波动范围（9 道样本单题 = 11pp）。
+- **漏报 1/41**：id 39 被当成全对，是本次唯一放过的错题。
 
-### 3.4 知识点（50 题，本次新增）
+### 3.4 知识点（50 题）
 
-- **primary 精确 40/50 = 80.00%，含上位 47/50 = 94.00%**。3 道真错：id 50（gold 导数与函数最值 → 模型闭区间最值）、id 52（gold 导数与函数最值 → 模型函数性质）、id 59（gold 导数与函数最值 → 模型函数性质）。
-- 10 道精确不一致里有 **7 道是「gold 粗、模型细」**（如 gold `CALC-LIMIT`、模型 `CALC-LIMIT-EQUIV`），按 #18 口径算含上位命中。这是精确率 80%、含上位 94% 的原因。
-- **Top-3 精确 48/50 = 96.00%，含上位 49/50 = 98.00%**：精确未中 id 5（父子关系）与 id 52；含上位只未中 id 52。
+- **primary 精确 39/50 = 78.00%，含上位 46/50 = 92.00%**。4 道真错：id 50（gold 导数与函数最值 → 模型闭区间最值）、id 52 / id 59（gold 导数与函数最值 → 模型函数性质）、id 63（gold 证明 → 模型数学归纳法）。
+- 精确不一致的题里，多数是「gold 粗、模型细」（如 gold `CALC-LIMIT`、模型 `CALC-LIMIT-EQUIV`），按 #18 口径算含上位命中；这是精确 78%、含上位 92% 的差。
+- **Top-3 精确 49/50 = 98.00%，含上位 98.00%**：唯一未中 id 52。
 - **`UNMAPPED` 0/50**：词表 24 个 code 后，模型输出全部落进词表；之前用旧缓存算出的 32% 是词表升级前的假低值，已废弃。
-- 口径：分母 = 50 道 gold 可映射题；精确 = code 完全相同；含上位 = 父子任一侧命中（`children` 双向）。
+- 口径：分母 = 50 道 gold 可映射题；精确 = code 完全相同；含上位 = 父子任一侧命中（`children` 双向）。全部由 `scripts/eval_kp_metrics.py` 复算，`tests/test_eval_kp_metrics.py` 锁数字。
 
 ## 4. 校准题 5 题（2026-12-11，`deepseek-chat`）
 
@@ -126,41 +145,30 @@ python eval_script.py --calibration --run-model
 
 ### 4.1 一个分歧，以及样本的不稳定
 
-- **calib-04**：学生把 `f(2)` 算成 2（实际 -2），人工判「计算笔误」。v0.2.0 判 `logic_gap`，v0.2.1 改判 `concept_confusion`——**判定变了，但两版都不对**。提示词规则写了「思路对、只是代入/算术算错 → calculation_slip」，模型没有照做，和 12-11 那次 §3.1 的 0/6 互相印证（本次 flash 为 3/6）。
+- **calib-04**：学生把 `f(2)` 算成 2（实际 -2），人工判「计算笔误」。v0.2.0 判 `logic_gap`，v0.2.1 改判 `concept_confusion`——**判定变了，但两版都不对**。提示词规则写了「思路对、只是代入/算术算错 → calculation_slip」，模型没有照做，和 12-11 那次 §3.1 的 0/6 互相印证（本次生产口径为 4/6）。
 - **校准题错因 3/5 → 4/5 不能归因于提示词改进**：5 道样本单题翻转就是 ±20pp，`calib-05` 在两次运行里分别判过 `logic_gap` 和 `misreading`，属于模型不稳定 + 口径未对齐。
 - `calib-05` 仍需靠盲标把「越出定义域算审题还是逻辑」定死，否则每次重跑都可能翻。
 
 ### 4.2 RAG 相似题
 
 - 检索规则：**有考点匹配 → 直接召回**（上位 code 先按 `children` 展开）；**无考点匹配 → 题干相似度必须 ≥ 0.5**。
-- **50 题实测（v0.2.2，题库 36 道）**：平均 **2.22 道**，满 3 道 **37/50 = 74%**，零覆盖 **13/50 = 26%**。
-- **零覆盖的 13 题全部落在题库没有对应题的上位考点**：`CALC-SERIES`（级数，3 题）、`CALC-MULTIVAR`（多元微分 / 偏导，3 题）、`CALC-ODE`（微分方程，2 题）、`CALC-IMPROPER`（反常积分，1 题）、`MATH-FUNC`（函数性质，2 题）、`MATH-INEQ`（不等式，1 题）、`MATH-PROOF`（证明，1 题）。这些 code 在词表里存在、标注语义正确，但题库没有题，检索必然 0。
-- **5 道校准题的 3.0 道 / 5/5 是「考点已命中」下的上限，不能外推到 50 题**：那 5 道正好都落在有题的细分考点上；50 题里有 16 道的 primary 是上述无题上位 code。
+- **50 题实测（生产口径，题库 36 道）**：平均 **2.28 道**，满 3 道 **38/50 = 76%**，零覆盖 **12/50 = 24%**。
+- **零覆盖的 12 题全部落在题库没有对应题的上位考点**：`CALC-SERIES`（级数，3 题）、`CALC-MULTIVAR`（多元微分 / 偏导，3 题）、`MATH-FUNC`（函数性质，2 题）、`MATH-INEQ`（不等式，2 题）、`CALC-ODE`（微分方程，1 题）、`MATH-PROOF`（证明，1 题）。这些 code 在词表里存在、标注语义正确，但题库没有题，检索必然 0。
+- **5 道校准题的 3.0 道 / 5/5 是「考点已命中」下的上限，不能外推到 50 题**：那 5 道正好都落在有题的细分考点上；50 题里有一批 primary 是上述无题上位 code。
 - 「配不配」仍未验：需要人工标 5 道同考点相关度（#18 ③）；数量达标不等于题目对练。
 
-复算入口（只走检索层，不调模型；需在后端依赖环境里跑）：
+复算入口（只走检索层，不调模型）：
 
-```python
-import json
-from ai.rag.retriever import QuestionBank
-
-bank = QuestionBank.load()                      # 默认读 ai/rag/questions.json
-pred = json.load(open("data/calib_predictions.json", encoding="utf-8"))["items"]
-gold = {json.loads(l)["id"]: json.loads(l) for l in open(
-    "data/samples/calibration/calib-set.jsonl", encoding="utf-8") if l.strip()}
-counts = [len(bank.search(knowledge_points=p["knowledge_points"], k=3,
-                          exclude_text=gold[p["id"]]["question"]["text"])) for p in pred]
-print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
+```bash
+python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022_nothink.json
 ```
-
-把 `p["knowledge_points"]` 换成 `gold[p["id"]]["label"]["knowledge_points"]` 就是按 gold 复算；把 `knowledge_points` 传空列表即模拟 `UNMAPPED` 分支。
 
 ## 5. 结论与范围决策
 
-- 阈值：#17 第一批「错因一致率 ≥ 65%」「对错判断准确率 ≥ 90%」。本次错因 **78.05% 已过 65%**，对错 **98.00% 已过 90%**；但这是**同一 50 题上调参**的样本内结果（见 §9.4），验收结论仍由 #17 定。
-- 知识点与相似题本次首次有 50 题数：primary 精确 80% / 含上位 94%、Top-3 96% / 98%、相似题平均 2.22 道 / 满 3 道 74%。**按 #17 第二批「覆盖 ≥75%」的口径，相似题这一项差 1 题未达标**，原因是题库只覆盖 12 个考点、13 道题的考点没有题（§4.2），不调低阈值。#17 第二批阈值见 README §8。
+- 阈值：#17 第一批「错因一致率 ≥ 65%」「对错判断准确率 ≥ 90%」；第二批「知识点精确 ≥75% / 含上位 ≥90%」「Top-3 ≥95%」「相似题覆盖 ≥75% 且平均 ≥2.0」。**本次四项全部达标**：73.17% / 94.00% / 78.00%（含上位 92.00%）/ 98.00% / 76% 且 2.28 道。
+- 但错因 73.17% 是**同一 50 题上调参**的样本内结果（见 §9.4），偏乐观，不能外推为未见题目的泛化能力；验收结论仍由 #17 定。
 - 现有数字不足以支撑“全学科可用”的承诺。按 README 既定降级策略，**本期只保高数**；数据集含 7 道高中/离散基础题，用于补足错因分布，不改变这个范围结论。
-- 交付前优先级：① 修 `max_tokens` / 超时（否则约 6% 请求失败）；② 公式误用 8/13 与逻辑漏洞回退 5/6 是下一轮错因的失分点；③ 相似题 13 题零覆盖，需补题库或在前端明说「该考点暂无同类题」。
+- 交付前优先级：① 相似题 12 题零覆盖，需补题库或在前端明说「该考点暂无同类题」；② 审题错误 3/6、逻辑漏洞 4/6 是下一轮错因的失分点；③ 思考链口径已对齐，不要再混用两套数字。
 
 ## 6. 变更记录
 
@@ -170,9 +178,10 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 | 2026-12-10 | 31 错 + 19 对 | v0.2.1 | 67.74% | 26.32% | 加「跳步判对」「计算笔误优先」规则 |
 | 2026-12-11 | 41 错 + 9 对（id 重排） | v0.2.1 | 51.22% | 44.44% | 首次补样；id 重排导致 diff 失真，已废弃 |
 | 2026-12-11 | 41 错 + 9 对（稳定 id） | v0.2.1 | **58.54%** | 44.44% | 保留 36 道原题 id；移除 14 道；新增 14 道；按 §5 重裁 4 道 |
-| 2026-12-14 | 41 错 + 9 对 | v0.2.1 | **56.10%** | 22.22% | 换 `deepseek-flash`；词表 24 code；5 题补跑（max_tokens 4000/6000、超时 120s） |
+| 2026-12-14 | 41 错 + 9 对 | v0.2.1 | **56.10%** | 22.22% | 换 `deepseek-flash`；词表 24 code；思考链开启口径 |
 | 2026-12-14 | 41 错 + 9 对（同上） | v0.2.2 | **75.61%** | 11.11% | `deepseek-chat` 消融：提示词定向修审题/计算笔误；同集调参，见 §9 |
-| 2026-12-14 | 41 错 + 9 对（同上） | v0.2.2 | **78.05%** | 11.11% | 交付口径：`deepseek-flash` + v0.2.2；3 题补跑（max_tokens 6000、超时 120s） |
+| 2026-12-14 | 41 错 + 9 对（同上） | v0.2.2 | **78.05%** | 11.11% | `deepseek-flash` + 思考链开启；3 题补跑 |
+| 2026-12-14 | 41 错 + 9 对（同上） | v0.2.2 | **73.17%** | 22.22% | **交付口径：`deepseek-flash` + 关闭思考链（与生产一致）；50/50 一次跑通** |
 
 **12-11 数据集补样的实际口径**（保留，供对照）：
 
@@ -182,11 +191,11 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 - **按 §5 重裁 4 道**：`lim(tan x - sin x)/x³` 与 `∫1/x²` 改 `formula_misuse`；`1/x` 单调性、`x³` 单调性改 `concept_confusion`
 - 这样「逻辑漏洞」6 道全部是 §4.3 的纯逻辑正例，不再和 §4.1/§4.2/§4.5 重叠
 
-> 换数据集后的数字不能与上一行直接比较；它衡量的是新的、五类更均衡的基准。换模型后的数字（12-14 行）也不能与 12-11 行直接比较：错因 58.54% → 56.10% 是模型与词表同时变化的结果，不是单一因素。
+> 换数据集后的数字不能与上一行直接比较；它衡量的是新的、五类更均衡的基准。12-14 的三行之间只差「模型 / 提示词 / 思考链口径」，但**思考链口径变化同时影响可用率与准确率**，引用时必须带上口径说明。
 
 ## 7. 模型名说明
 
-交付基线固定为 **`deepseek-flash`**（官方端点 `https://api.deepseek.com/v1`），提示词 v0.2.2、`temperature=0.0`。预测缓存 `eval_predictions.flash_v022.json` 记录 `model` 与 `prompt_version`；`eval_predictions.flash.json`（v0.2.1 + flash，56.10%）与 `eval_predictions.json`（12-11 chat，58.54%）保留作历史对照，不与本次并列比较，两者都能用 `scripts/eval_kp_metrics.py` 复算。
+交付基线固定为 **`deepseek-flash`**（官方端点 `https://api.deepseek.com/v1`），提示词 v0.2.2、`temperature=0.0`、`LLM_THINKING_DISABLED=true`、超时 60s。预测缓存 `eval_predictions.flash_v022_nothink.json` 是交付口径；`eval_predictions.flash_v022.json`（思考链开启，78.05%）、`eval_predictions.flash.json`（v0.2.1 + flash，56.10%）、`eval_predictions.json`（12-11 chat，58.54%）保留作历史对照，不与本次并列比较，都能用 `scripts/eval_kp_metrics.py` 复算。
 
 ## 8. 相关 Issue
 
@@ -198,7 +207,7 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 
 ## 9. 消融：`deepseek-chat` 上的 v0.2.2（对照）
 
-> 本节是 PR #73 的原始评测（chat），保留用于对比提示词效果；**交付口径以 §1 的 `deepseek-flash` 为准**（78.05%）。
+> 本节是 PR #73 的原始评测（chat），保留用于对比提示词效果；**交付口径以 §1 的 `deepseek-flash` + 关闭思考链为准**（73.17%）。
 
 > 模型：`deepseek-chat`　提示词：`v0.2.2`　`temperature=0.0`　数据集：同一 50 题（41 错 + 9 对）
 > 预测落盘：[`data/eval_predictions_v0.2.2.json`](../data/eval_predictions_v0.2.2.json)
@@ -238,11 +247,11 @@ print(counts, sum(counts) / len(counts), sum(c >= 3 for c in counts))
 
 ### 9.4 口径与风险（不要省略）
 
-- **同集调参**：v0.2.2 就是对着这 41 道错题的失分点改的，复跑仍用同一集合，75.61% 属于**样本内**结果，偏乐观，不能外推为未见题目的泛化能力。
+- **同集调参**：v0.2.2 就是对着这 41 道错题的失分点改的，复跑仍用同一集合，75.61%（以及 §1 的 73.17%）属于**样本内**结果，偏乐观，不能外推为未见题目的泛化能力。
 - 截图里「是否接受就在这 50 题上调参」尚未形成团队结论；本轮按「接受」执行并在此留痕。若验收要求独立验证集（如固定 10 题只做验收），需另划并重算，届时该数字要重报。
 - 只跑了一轮，没有重复采样；temperature=0 降低但不消除波动。
-- 全对样本仅 9 道，误报 4→1 对应 3 道题，11.11% 这个数的抽样误差很大。
-- 预测文件与 `eval_predictions.json` 分开存放，v0.2.1 基线没有被覆盖，可随时复算对比。
+- 全对样本仅 9 道，误报 1→2 对应 1 道题，22.22% 这个数的抽样误差很大。
+- 预测文件与 `eval_predictions.json` 分开存放，历史基线没有被覆盖，可随时复算对比。
 
 ### 9.5 复现
 
@@ -254,20 +263,16 @@ python eval_script.py --predictions data/eval_predictions_v0.2.2.json
 
 输出与 §9.1 一致：错因 31/41 = 75.61%、误报 1/9 = 11.11%、漏报 1/41、对错 48/50 = 96.00%。
 
-要重新调用模型跑一遍（约 50 次请求，会覆盖基线缓存，先备份）：
+要重新调用模型跑一遍（约 50 次请求），务必用 `--predictions` 另存，别覆盖基线：
 
 ```bash
-cp data/eval_predictions.json data/eval_predictions.v0.2.1.json
-python eval_script.py --run-model
-```
+# 交付口径（关闭思考链）
+LLM_MODEL=deepseek-flash LLM_THINKING_DISABLED=true LLM_TIMEOUT_SECONDS=60 \
+python eval_script.py --run-model --predictions data/eval_predictions.flash_v022_nothink.json
 
-本次为避免覆盖基线、并支持逐题断点续跑，用的是仓库外的一次性脚本；**现在仓库内已有等价工具**，复现不必再写脚本：
-
-```bash
-# 失败题补跑（抬高 max_tokens / 超时，只动 error 非空的题）
+# 思考链开启口径（会有 3 题截断，需补跑）
+LLM_MODEL=deepseek-flash python eval_script.py --run-model --predictions data/eval_predictions.flash_v022.json
 python scripts/eval_retry.py --predictions data/eval_predictions.flash_v022.json
-# 知识点 / Top-3 / 相似题三项离线复算
-python scripts/eval_kp_metrics.py --predictions data/eval_predictions.flash_v022.json
 ```
 
-结果已按 `eval_script.py` 的同一格式存为 `data/eval_predictions_v0.2.2.json`（chat）与 `data/eval_predictions.flash_v022.json`（flash，交付口径）。
+`eval_script.py` 现在会读 `LLM_THINKING_DISABLED` 与 `LLM_TIMEOUT_SECONDS`（本 PR 补上，默认行为不变），所以评测口径可以和生产一致，不需要再写仓库外脚本。结果分别存为 `data/eval_predictions_v0.2.2.json`（chat）、`data/eval_predictions.flash_v022.json`（flash + 思考链）、`data/eval_predictions.flash_v022_nothink.json`（flash + 关闭思考链，交付口径）。

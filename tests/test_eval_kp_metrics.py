@@ -67,3 +67,22 @@ def test_v021_flash_metrics_stay_reproducible():
     assert metrics["error_type"]["total"] == 41
     assert metrics["similar"]["avg"] == 2.28
     assert metrics["similar"]["full"] == 38
+
+
+def test_nothink_baseline_matches_report():
+    """交付口径（关闭思考链）：§1 的数字必须和缓存一致，50/50 无失败。"""
+    metrics = _metrics("data/eval_predictions.flash_v022_nothink.json")
+    assert metrics["denominator"] == 50
+    assert metrics["failed"] == []
+    assert metrics["primary_exact"]["hit"] == 39
+    assert metrics["primary_with_parent"]["hit"] == 46
+    assert metrics["top3_exact"]["hit"] == 49
+    assert metrics["top3_with_parent"]["hit"] == 49
+    assert metrics["similar"]["avg"] == 2.28
+    assert metrics["similar"]["full"] == 38
+    assert len(metrics["similar"]["zero"]) == 12
+    assert metrics["error_type"]["hit"] == 30
+    assert metrics["error_type"]["total"] == 41
+    assert metrics["false_alarm"] == {"hit": 2, "total": 9}
+    assert metrics["missed"] == {"hit": 1, "total": 41}
+    assert metrics["binary_correct"] == {"hit": 47, "total": 50}

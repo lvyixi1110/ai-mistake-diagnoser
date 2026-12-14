@@ -1,0 +1,393 @@
+{
+  "model": "deepseek-flash",
+  "prompt_version": "v0.2.2",
+  "thinking_disabled": true,
+  "timeout": 60,
+  "generated_at": "2026-12-14T03:51:15+00:00",
+  "items": [
+    {
+      "id": 1,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-LIMIT",
+        "CALC-LIMIT-EQUIV"
+      ]
+    },
+    {
+      "id": 2,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 3,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 4,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-LIMIT",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 5,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 6,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "MATH-INEQ"
+      ]
+    },
+    {
+      "id": 7,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-SUBST",
+        "CALC-DEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 9,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 11,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV-CHAIN",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 13,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "CALC-DERIV-CHAIN"
+      ]
+    },
+    {
+      "id": 14,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 15,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 16,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 18,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "CALC-LIMIT"
+      ]
+    },
+    {
+      "id": 19,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "MATH-FUNC"
+      ]
+    },
+    {
+      "id": 23,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS",
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 24,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-SERIES"
+      ]
+    },
+    {
+      "id": 25,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ]
+    },
+    {
+      "id": 26,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "CALC-LIMIT"
+      ]
+    },
+    {
+      "id": 27,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-IMPROPER",
+        "CALC-DEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 28,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 30,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-ODE",
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 32,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-INTEGRAL-PARTS",
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 33,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT-EQUIV",
+        "CALC-LIMIT"
+      ]
+    },
+    {
+      "id": 34,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV",
+        "MATH-FUNC"
+      ]
+    },
+    {
+      "id": 35,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 37,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 38,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-DEF-INTEGRAL",
+        "CALC-INDEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 39,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ]
+    },
+    {
+      "id": 40,
+      "error_type": null,
+      "knowledge_points": [
+        "CALC-SERIES"
+      ]
+    },
+    {
+      "id": 43,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-INDEF-INTEGRAL",
+        "MATH-ALG"
+      ]
+    },
+    {
+      "id": 44,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "MATH-ALG"
+      ]
+    },
+    {
+      "id": 45,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-LIMIT",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 48,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-SERIES"
+      ]
+    },
+    {
+      "id": 49,
+      "error_type": "calculation_slip",
+      "knowledge_points": [
+        "CALC-ODE"
+      ]
+    },
+    {
+      "id": 50,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 51,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "MATH-INEQ",
+        "MATH-ALG"
+      ]
+    },
+    {
+      "id": 52,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 53,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "CALC-DERIV-EXTREMUM",
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 54,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "CALC-IMPROPER",
+        "CALC-DEF-INTEGRAL"
+      ]
+    },
+    {
+      "id": 55,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 56,
+      "error_type": "formula_misuse",
+      "knowledge_points": [
+        "MATH-INEQ",
+        "MATH-FUNC"
+      ]
+    },
+    {
+      "id": 57,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC"
+      ]
+    },
+    {
+      "id": 58,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-DERIV"
+      ]
+    },
+    {
+      "id": 59,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 60,
+      "error_type": "misreading",
+      "knowledge_points": [
+        "CALC-MULTIVAR"
+      ]
+    },
+    {
+      "id": 61,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "CALC-CLOSED-INTERVAL",
+        "CALC-DERIV-EXTREMUM"
+      ]
+    },
+    {
+      "id": 62,
+      "error_type": "concept_confusion",
+      "knowledge_points": [
+        "MATH-FUNC",
+        "MATH-ALG"
+      ]
+    },
+    {
+      "id": 63,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "DISCRETE-INDUCTION",
+        "MATH-PROOF"
+      ]
+    },
+    {
+      "id": 64,
+      "error_type": "logic_gap",
+      "knowledge_points": [
+        "MATH-PROOF",
+        "MATH-ALG"
+      ]
+    }
+  ]
+}
