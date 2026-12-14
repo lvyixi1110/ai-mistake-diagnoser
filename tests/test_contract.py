@@ -153,13 +153,20 @@ def test_knowledge_points_sorted_by_confidence(client):
 
 @requires_fake_mode
 def test_demo_result_is_labeled_fake(client):
-    """演示数据必须自带 fake_mode=true。
+    """演示数据必须自带 fake_mode=true，且结论里写明「与所提题目无关」。
 
-    这是防「配了密钥就把演示数据当真结果」的护栏：一旦这条红了，
+    前一半是防「配了密钥就把演示数据当真结果」的护栏：一旦这条红了，
     说明有人把 fake_mode 绑回了「有没有 LLM_API_KEY」。
+
+    后一半是演示当天的保险（#102）：假数据模式返回的是固定示例，问什么题都说
+    「漏掉端点 x=4」。只挂一条黄条不够——观众会读成「系统没读题」，所以
+    `verdict.summary` 必须以「【演示模式·固定示例…】」开头（契约 §3 的文案约束）。
     """
     body = client.post("/api/diagnose", json=payload()).json()
     assert body["meta"]["fake_mode"] is True, "演示数据必须以 fake_mode=true 返回"
+    summary = body["verdict"]["summary"]
+    assert summary.startswith("【演示模式·固定示例"), summary[:40]
+    assert "与您提交的题目无关" in summary
 
 
 @requires_real_pipeline
