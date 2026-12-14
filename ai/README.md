@@ -83,7 +83,7 @@ python scripts/smoke_real.py --save out.json        # 把诊断结果落盘，�
   实测：两次调用 → 2 次请求、**1 次 TCP 连接**（本地 HTTP 服务计连接数）。
 - **`finish_reason=length` 会降级重试一次**。截断不是「模型坏了」，是「配额不够」，
   所以抛 `LLMTruncatedError`（`LLMFormatError` 的子类，对外仍是 `LLM_ERROR` 语义），
-  由客户端把 `max_tokens × 1.5` 并强制 `thinking=disabled` 再跑一次；再截断才抛给用户。
+  由客户端把 `max_tokens × 1.5` 再跑一次（端点既然开了 `thinking` 就顺手关掉，没开则不注入——`#111`）；再截断才抛给用户。
   **429 / 超时不走这条路径**——那两条的处置方式（立刻抛、让前端退避）已有用例钉住。
 
 自建的连接池归 `LLMClient` 所有；测试里注入的 `http=` 由调用方负责关闭，`close()` 不去碰。

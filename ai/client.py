@@ -9,7 +9,8 @@
 - 429 抛 LLMRateLimitError，映射成 429；
 - 连接失败或 5xx 允许内部重试一次，其余一律直接抛出；
 - 输出被 max_tokens 截断（finish_reason=length）时抛 LLMTruncatedError，
-  并**降级重试一次**（抬 max_tokens + 强制关思考链）——它是最典型的可自愈失败（#99）。
+  并**降级重试一次**（抬 max_tokens，端点认 thinking 时再顺手关掉思考链）
+  ——它是最典型的可自愈失败（#99）。
 
 连接复用（#99）：实例自持一个长生命周期 `httpx.Client`。一次诊断是两次串行调用，
 共用同一连接即只付一次 TCP + TLS 握手；跨境端点单次握手常在 100–300ms，
@@ -136,15 +137,19 @@ class LLMClient:
                     raise
                 truncation_retried = True
                 boosted = int(payload["max_tokens"] * _TRUNCATION_BOOST)
+                # 只在端点本来就认 thinking 参数时注入（#111）：无条件写会让 OpenAI
+                # 官方等端点对未知参数硬 400，把「可能自愈」变成「必定失败」，
+                # 还顺手把真正的错误原因（配额不够）盖掉。
                 logger.warning(
-                    "模型输出被截断（finish_reason=length），max_tokens %d → %d "
-                    "并强制关闭思考链后重试一次：%s",
+                    "模型输出被截断（finish_reason=length），max_tokens %d → %d%s后重试一次：%s",
                     payload["max_tokens"],
                     boosted,
+                    "、关闭思考链" if self.thinking_disabled else "",
                     exc,
                 )
                 payload["max_tokens"] = boosted
-                payload["thinking"] = {"type": "disabled"}
+                if self.thinking_disabled:
+                    payload["thinking"] = {"type": "disabled"}
                 continue
             except LLMError as exc:
                 if not exc.transient or transient_retried:

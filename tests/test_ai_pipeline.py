@@ -276,10 +276,11 @@ def test_client_does_not_close_injected_pool():
         injected.close()
 
 
-def test_truncation_retries_once_with_bigger_budget_and_no_thinking():
-    """截断是可自愈的：抬 max_tokens + 强制关思考链，重试一次就成功（#99）。
+def test_truncation_retries_once_with_bigger_budget():
+    """截断是可自愈的：抬 max_tokens 再试一次（#99）。
 
     断言的是**重试请求本身**的参数，而不是“有没有报错”——后者靠不住。
+    默认端点不认 thinking 参数，所以重试体里也不能凭空多出它（#111）。
     """
     seen: list[dict] = []
 
@@ -295,8 +296,36 @@ def test_truncation_retries_once_with_bigger_budget_and_no_thinking():
     assert len(seen) == 2, "应恰好重试一次"
     assert seen[0]["max_tokens"] == 1400
     assert seen[1]["max_tokens"] == 2100, "重试要把配额抬到 1.5 倍"
-    assert seen[1]["thinking"] == {"type": "disabled"}, "重试要强制关思考链"
     assert "thinking" not in seen[0], "第一次不该擅自改调用参数"
+    assert "thinking" not in seen[1], (
+        "端点没开 thinking 时重试也不能注入：OpenAI 官方等端点对未知参数硬 400，"
+        "会把可自愈的截断变成必定失败（#111）"
+    )
+
+
+def test_truncation_retry_disables_thinking_when_endpoint_accepts_it():
+    """开了 thinking 的端点（reasoning 模型）重试时要把思考链关掉，把配额全留给 JSON。"""
+    seen: list[dict] = []
+
+    def handler(request):
+        seen.append(json.loads(request.content))
+        if len(seen) == 1:
+            return _truncated_response()
+        return _chat_response('{"ok": true}')
+
+    client = LLMClient(
+        base_url="http://stub/v1",
+        api_key="k",
+        model="m",
+        thinking_disabled=True,
+        http=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    assert client.complete_json(system="s", user="u", max_tokens=1400) == {"ok": True}
+
+    assert len(seen) == 2
+    assert seen[0]["thinking"] == {"type": "disabled"}
+    assert seen[1]["thinking"] == {"type": "disabled"}, "重试仍要关思考链"
+    assert seen[1]["max_tokens"] == 2100
 
 
 def test_truncation_retry_happens_only_once():
