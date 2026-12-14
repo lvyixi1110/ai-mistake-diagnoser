@@ -169,11 +169,14 @@
 }
 ```
 
+> `error.message` 是**给用户看**的文案，前端会原样渲染（`InputView.vue` 的 `{{ error.message }}`）。**不得包含绝对路径、堆栈、上游原始报文、密钥片段**；排查用的详细原因写进服务日志（`ai_exception_handler` 的 `logger.warning` 已带异常原文）。
+>
+> **当前实化范围（别当成已全部做到）**：只有 `RAG_UNAVAILABLE` 用上了固定文案（`AIError.user_message`）。`LLM_ERROR`（含 `LLMFormatError`）与 `INTERNAL_ERROR` 仍直出异常自述，**可能带上游响应片段、模型原始输出、内部配置项名**（如 `LLM_BASE_URL` 的值）。上面的约束是目标态，补齐计划见 §6 待定第 3 条。
+
 | HTTP | `error.code` | 含义 | `retryable` |
 | --- | --- | --- | --- |
-| 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `student_answer.text` 为空） | false |
+| 400 | `INVALID_REQUEST` | 字段缺失或格式错误（如 `question.text` 或 `student_answer.text` 为空） | false |
 | 400 | `TEXT_TOO_LONG` | 题面或解法超长 | false |
-| 422 | `QUESTION_UNPARSEABLE` | 题面无法识别（如纯图片描述、无实质内容） | false |
 | 404 | `NOT_FOUND` | 错题记录不存在或已删除（`history` 系列接口），或接口路径不存在（`/api` 命名空间下未命中的路由） | false |
 | 405 | `METHOD_NOT_ALLOWED` | 接口路径存在但请求方法不被支持（如对 `GET /api/diagnose` 发 `POST`）；响应带 `Allow` 头列出支持的方法 | false |
 | 429 | `RATE_LIMITED` | 触发限流 | true |
@@ -181,8 +184,10 @@
 | 500 | `INTERNAL_ERROR` | 服务内部未预期异常（不属于模型问题的兜底） | true |
 | 501 | `PIPELINE_NOT_READY` | 已配置模型密钥，但真实诊断链路尚未接入（骨架阶段专有：宁可失败，不把演示数据当结果返回） | false |
 | 504 | `LLM_TIMEOUT` | 模型调用超时（>30s） | true |
-| 503 | `RAG_UNAVAILABLE` | 检索服务不可用，可降级返回无相似题的结果 | true |
+| 503 | `RAG_UNAVAILABLE` | 题库不可用（题库文件缺失 / 非法 JSON / 结构不是题目数组）→ **本次诊断整单失败**，不返回半成品结果；`error.message` 为固定用户文案，不含题库路径 | false |
 
+> **题面「无实质内容」不设独立错误码**：空题面按字段校验返回 `400 INVALID_REQUEST`；「纯图片描述」「我不会」这类有字面内容、无解题信息的输入交给模型判定，结论落在 `verdict`（通常 `misreading` 或 `is_correct=false`），**不设 422**——判「有没有实质内容」靠关键词会误伤「求导」「证一下」这类合法短题面。
+>
 > **方法不匹配时的状态码口径**：取决于**来信方法是不是 GET**，而不是目标接口支持什么。
 >
 > - 来信**不是 GET**（例：向只支持 GET 的 `/api/history` 发 `POST`）：业务路由与 SPA catch-all 都只是 PARTIAL match，先注册的业务路由胜出 → `405 METHOD_NOT_ALLOWED`（带 `Allow` 头）。开发模式与同源部署一致。
@@ -197,7 +202,7 @@
 | `similar_questions` 为空数组 | 保留「相似练习」区块，说明「本题暂未匹配到相关练习题」，不显示空列表 |
 | `steps[]` 只有首个出错步骤 | 分步对照区只渲染已有步骤，不补占位 |
 | `knowledge_points` 为空 | 显示「暂无知识点标签」，不打红叉、不阻塞报告 |
-| `503 RAG_UNAVAILABLE` | 报告正常展示，相似题区提示「暂时无法推荐相似题」 |
+| `503 RAG_UNAVAILABLE` | **请求失败，报告无法生成**：展示 `error.message`（后端固定文案，**不含题库路径等内部信息**），保留表单内容；`retryable=false`，不给重试按钮——题库缺失属部署问题，重试仍是 503 |
 | `504 LLM_TIMEOUT` | 保留用户输入，显示重试按钮，**不清空表单** |
 | 任一字段缺失（后端异常） | 报告页按「部分结果」渲染，缺失模块折叠，不得整页白屏 |
 
@@ -364,5 +369,7 @@
 | # | 待定内容 | 影响 |
 | --- | --- | --- |
 | 1 | 是否需要流式返回（诊断耗时长，可考虑 SSE 渐进展示） | 前端交互、后端实现 |
+| 2 | RAG 不可用时是否改为**降级返回**：200 + 空 `similar_questions` + 新增 `meta.rag_degraded=true`，前端据此提示「本轮未能推荐相似题」而不是报错。**本期为整单 503**（见 §3）：降级要新增 `meta` 字段并联动前端文案，属二期 | 前端文案、§3 错误表与降级表 |
+| 3 | `error.message` 的清洗范围补齐：`LLM_ERROR`（`ai/client.py` 的上游报文截断、`ai/schema.py` 的原始值）与 `INTERNAL_ERROR`（`services/diagnosis.py` 的配置项名）也要给 `user_message`。**`INTERNAL_ERROR` 的「该填哪个环境变量」提示有意保留**——它是部署者唯一的排障线索，且不含路径/密钥/上游报文。本期只有 `RAG_UNAVAILABLE` 实化 | §3 错误响应的 message 约束、前端文案；tracking 见 #69 |
 
 **已定**：Base URL 与端口（`8000`，见第 1 节）、错题存储方案（SQLite 单文件 `data/app.db`）、知识点词表（`docs/knowledge-points.md` 与机器可读副本 `ai/rag/knowledge_points.json`，两份的一致性由 `tests/test_knowledge_vocab.py` 校验）、模型（本期 DeepSeek `deepseek-chat`，OpenAI 兼容端点；预算与选型结论见 #10）。`meta.model` 取自 `LLM_MODEL`，换模型只需改环境变量。
