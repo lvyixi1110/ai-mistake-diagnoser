@@ -492,7 +492,7 @@ git tag -a v0.2.0-m2 -m "M2 完成：真实诊断链路接通" origin/dev && git
 | # | 已闭环项 | 结论 | Issue |
 | --- | --- | --- | --- |
 | 1 | 三项评测指标的目标阈值（知识点一致率、Top-3 命中率、相似题考点匹配度） | 2026-12-14 依 50 题生产基线确认：≥75% / ≥90%（精确 / 含上位）、≥95%、覆盖 ≥75% 且平均 ≥2.0；另两项 2026-12-11 定稿（≥65% / ≥90%）。五项均已达标 | [#17](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/17) |
-| 3 | 私有题库的数据来源、规模与初始化方式 | 固定题库 **57 道**（19 个 code × 3），随仓库交付、关键词检索召回；向量检索列二期。覆盖 7 个原无题的上位 code，50 题零覆盖 **12 → 0**（12 为交付口径，即关闭思考链；旧思考链口径为 13，见报告 §1.2） | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
+| 3 | 私有题库的数据来源、规模与初始化方式 | 固定题库 **57 道**（19 个 code × 3），随仓库交付、关键词检索召回；向量检索列二期。覆盖 7 个原无题的上位 code，50 题零覆盖 **12 → 0**（12 是 36 题旧题库的交付口径；同一旧题库下思考链口径为 13；题库补至 57 道后两种口径均为 0，报告 §1.2 是补齐后的数） | [#16](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/16) |
 | 4 | 例会时间与日常沟通群 | 联系人已定（李奕欣 2147856575@qq.com）；实际协作以 Issue / PR 评论 + 群聊为主（12-10 至 12-14 的 review 时间戳可查），例会时间未写入仓库 | [#2](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/2) |
 
 > ✅ 已闭环：技术栈（FastAPI + Vue 3 + SQLite，[#1](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/1)）；开发时间表（12/04–12/15 倒排，[#19](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/19)）；开源许可证（MIT，[#8](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/8)）；CI（[#9](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/9)）；**模型与预算**（本期 DeepSeek OpenAI 兼容端点，**交付基线 `deepseek-flash`**，预算 100 元，`LLM_JSON_MODE=true`，[#10](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/10)）；**知识点词表与标注规范**（`docs/knowledge-points.md` + `ai/rag/knowledge_points.json` 双份一致由 `test_knowledge_vocab` 校验，规范 v0.1，v0.2 待补三条裁决见 [#91](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/91)，[#12](https://github.com/lvyixi1110/ai-mistake-diagnoser/issues/12)）。
