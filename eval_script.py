@@ -213,18 +213,31 @@ def run_calibration(items: list[dict[str, Any]], client) -> list[dict[str, Any]]
 def report_calibration(
     calibration: list[dict[str, Any]], predictions: list[dict[str, Any]], model: str | None
 ) -> None:
+    """打印逐题对错与四项指标。
+
+    「缓存里没有这条」（未运行）与「跑了但报错」（调用失败）必须分开：
+    前者是没跑过、不属于失败，也不该进入任何分母——否则一加新题，旧指标就被
+    稀释成「X/6」，读者会以为模型退步了。只有后者才算失败并留在明细里。
+    """
     by_id = {p.get("id"): p for p in predictions}
     error_hits = primary_hits = top3_hits = 0
     similar_counts: list[int] = []
     failed = 0
+    not_run = 0
+    ran = 0
 
     print(f"{'题号':<10}{'错因一致':<8}{'primary':<8}{'Top-3':<7}{'相似题':<5}")
     for item in calibration:
-        record = by_id.get(item["id"]) or {}
+        if item["id"] not in by_id:
+            not_run += 1
+            print(f"{item['id']:<10}{'未运行':<8}")
+            continue
+        record = by_id[item["id"]]
         if record.get("error") or "error_type" not in record:
             failed += 1
             print(f"{item['id']:<10}{'调用失败':<8}")
             continue
+        ran += 1
         gold = item["label"]
         gold_error = ERROR_TYPES.get(gold["error_type"], gold["error_type"])
         predicted_error = ERROR_TYPES.get(record.get("error_type"), record.get("error_type"))
@@ -241,12 +254,13 @@ def report_calibration(
             f"{'是' if top3_ok else '否':<8}{len(record.get('similar') or []):<5}"
         )
 
-    total = len(calibration)
     def ratio(n: int) -> str:
-        return f"{n}/{total} = {n / total * 100:.2f}%" if total else "0/0"
+        return f"{n}/{ran} = {n / ran * 100:.2f}%" if ran else "0/0"
 
     if model:
         print(f"\n模型: {model}")
+    if not_run:
+        print(f"未运行: {not_run} 题（缓存里没有，不计入下面任何分母）")
     if failed:
         print(f"调用失败: {failed} 题")
     print(f"错因辨别一致率: {ratio(error_hits)}")

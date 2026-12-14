@@ -99,3 +99,60 @@ def test_build_client_defaults_keep_old_behavior(monkeypatch):
 
     assert client.timeout == 30.0
     assert client.thinking_disabled is False
+
+
+def _calibration():
+    """6 道校准集：5 道错解 + 1 道全对样本（#91 补的 calib-06）。"""
+    return [
+        {"id": "calib-01", "label": {"error_type": "logic_gap", "knowledge_points": ["CALC-CLOSED-INTERVAL"]}},
+        {"id": "calib-02", "label": {"error_type": "formula_misuse", "knowledge_points": ["ALG-DETERMINANT"]}},
+        {"id": "calib-03", "label": {"error_type": "concept_confusion", "knowledge_points": ["PROB-BAYES"]}},
+        {"id": "calib-04", "label": {"error_type": "calculation_slip", "knowledge_points": ["CALC-DERIV-EXTREMUM"]}},
+        {"id": "calib-05", "label": {"error_type": "misreading", "knowledge_points": ["CALC-DERIV-EXTREMUM"]}},
+        {"id": "calib-06", "label": {"error_type": None, "knowledge_points": ["CALC-LIMIT-EQUIV"]}},
+    ]
+
+
+def test_report_calibration_excludes_unrun_from_denominators(capsys):
+    """缓存里没有的题（calib-06 未跑模型）不能算调用失败，也不能进分母。
+
+    否则一加新样本，旧指标就从 5/5 变成 5/6，读者会以为模型退步了。
+    """
+    predictions = [
+        {"id": "calib-01", "error_type": "logic_gap", "knowledge_points": ["CALC-CLOSED-INTERVAL"],
+         "similar": [{"text": "a"}, {"text": "b"}, {"text": "c"}]},
+        {"id": "calib-02", "error_type": "formula_misuse", "knowledge_points": ["ALG-DETERMINANT"],
+         "similar": [{"text": "a"}, {"text": "b"}, {"text": "c"}]},
+        {"id": "calib-03", "error_type": "concept_confusion", "knowledge_points": ["PROB-BAYES"],
+         "similar": [{"text": "a"}, {"text": "b"}, {"text": "c"}]},
+        {"id": "calib-04", "error_type": "calculation_slip", "knowledge_points": ["CALC-DERIV-EXTREMUM"],
+         "similar": [{"text": "a"}, {"text": "b"}, {"text": "c"}]},
+        {"id": "calib-05", "error_type": "misreading", "knowledge_points": ["CALC-DERIV-EXTREMUM"],
+         "similar": [{"text": "a"}, {"text": "b"}, {"text": "c"}]},
+    ]
+
+    eval_script.report_calibration(_calibration(), predictions, "stub")
+    out = capsys.readouterr().out
+
+    assert "未运行: 1 题（缓存里没有，不计入下面任何分母）" in out
+    assert "调用失败: " not in out
+    assert "错因辨别一致率: 5/5 = 100.00%" in out
+    assert "primary 知识点一致率: 5/5 = 100.00%" in out
+    assert "满 3 道的题 5/5" in out
+    assert "calib-06未运行" in out.replace("  ", "")
+
+
+def test_report_calibration_still_separates_call_failure(capsys):
+    """缓存里有这条但报了错，仍是「调用失败」，与「未运行」不混。"""
+    predictions = [
+        {"id": "calib-01", "error": "timeout"},
+        {"id": "calib-02", "error_type": "formula_misuse", "knowledge_points": ["ALG-DETERMINANT"], "similar": []},
+    ]
+
+    eval_script.report_calibration(_calibration(), predictions, "stub")
+    out = capsys.readouterr().out
+
+    assert "调用失败: 1 题" in out
+    assert "未运行: 4 题" in out
+    assert "错因辨别一致率: 1/1 = 100.00%" in out
+
